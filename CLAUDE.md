@@ -10,6 +10,9 @@
 - 커밋·push를 자동으로 할지는 각자 자기 사용자의 승인을 따른다.
 - force push, 충돌 시 상대 코드 덮어쓰기, DB 초기화(`docker compose down -v`)는 사용자 확인을 받고 한다.
 - 상대 담당 서비스나 공통 파일(`database/`, `docker-compose.yml`, `frontend/nginx.*.conf`, 이 파일)을 바꿀 때는 사용자에게 알려 팀원과 공유하게 한다.
+- 팀원이 pull 후 `docker compose up -d --build`만으로 실행되게 유지한다. 새 환경변수에는 개발용 기본값을 둔다.
+- 작업을 시작할 때 pull하고, 팀원이 추가·변경한 커밋과 이 파일·README의 새 규칙·전달 사항을 읽어 사용자에게 먼저 알리고 작업에 반영한다. 기존 결정과 부딪히면 임의로 고르지 말고 묻는다.
+- 접속을 막는 설정이나 팀원이 알아야 할 변경이 생기면 사용자에게 꼭 알리고 README "팀원 전달 사항"에도 적는다.
 - 커밋 메시지: `feat: 예약 생성 기능 구현` (feat, fix, docs, style, refactor, test, chore)
 - 기능이나 결정이 바뀌면 같은 PR에서 아래 "현재 상태"와 "결정"을 고친다.
 
@@ -34,7 +37,7 @@
 - 테이블은 `database/`의 SQL로만 변경한다 (`ddl-auto: validate`). 실행할 때마다 db-init이 적용하므로 여러 번 실행해도 안전하게 쓴다.
 - 시간은 UTC로 저장하고 API는 시간대가 있는 ISO 8601을 쓴다. 하루 예약 횟수는 한국 날짜 기준이다.
 - 예약 단위, 유예 시간 등 정책 수치는 코드에 쓰지 말고 환경변수로 둔다.
-- 비밀번호는 `.env`(로컬)와 Secret(Kubernetes)에만 두고 커밋하지 않는다.
+- 저장소에는 개발용 기본 비밀번호만 둔다. 실제 비밀번호는 `.env`(로컬)와 Secret(Kubernetes)에만 두고 커밋하지 않는다.
 
 ## 상태값
 - charger_status: AVAILABLE, RESERVED, CHARGING, COMPLETED, OVERSTAYED, MAINTENANCE

@@ -5,7 +5,7 @@ services:
     image: mysql:8.0
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 파일이 필요합니다}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ev-root-dev}
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
@@ -22,9 +22,9 @@ services:
     image: mysql:8.0
     entrypoint: ["sh", "/database/apply.sh"]
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      CHARGER_DB_PASSWORD: ${CHARGER_DB_PASSWORD:?.env에 추가하세요}
-      RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:?.env에 추가하세요 (.env.example 참고)}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ev-root-dev}
+      CHARGER_DB_PASSWORD: ${CHARGER_DB_PASSWORD:-ev-charger-dev}
+      RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-ev-reservation-dev}
     volumes:
       - ./database:/database:ro
     depends_on:
@@ -38,7 +38,7 @@ services:
       DB_PORT: "3306"
       DB_NAME: charger_db
       DB_USER: charger_user
-      DB_PASSWORD: ${CHARGER_DB_PASSWORD}
+      DB_PASSWORD: ${CHARGER_DB_PASSWORD:-ev-charger-dev}
     ports:
       # 개발 확인용: 내 PC에서만 접속 (손님이 API에 직접 접근하지 못하게)
       - "127.0.0.1:8001:8001"
@@ -53,7 +53,7 @@ services:
       DB_PORT: "3306"
       DB_NAME: reservation_db
       DB_USER: reservation_user
-      DB_PASSWORD: ${RESERVATION_DB_PASSWORD}
+      DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-ev-reservation-dev}
       CHARGER_SERVICE_URL: http://charger-service:8001
       RESERVATION_SLOT_MINUTES: ${RESERVATION_SLOT_MINUTES:-30}
       MAX_DAILY_RESERVATIONS: ${MAX_DAILY_RESERVATIONS:-2}
