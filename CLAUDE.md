@@ -1,0 +1,57 @@
+# ev-charging-system
+
+전기차 충전기 예약 및 통합 관리 시스템. 두 명이 각자 Claude Code로 개발하는 텀프로젝트다.
+이 파일은 두 사람의 Claude가 함께 읽는 공통 기준이다. 실행 방법은 README.md를 본다.
+
+## 작업 방식
+- 한국어로 설명한다. 실행·테스트로 확인한 것과 확인하지 못한 것을 구분해서 알린다.
+- 작업 시작 전 `git status`를 확인하고 최신 main을 가져온다. 커밋하지 않은 변경을 지우지 않는다.
+- 첫 뼈대만 main에 올린다. 이후에는 `feature/*` 브랜치에서 작업하고 PR로 합친다.
+- 커밋, push, PR, DB 초기화(`docker compose down -v`)는 사용자 확인을 받고 한다.
+- 상대 담당 서비스나 공통 파일(`database/`, `docker-compose.yml`, `frontend/nginx.conf`, 이 파일)을 바꿀 때는 사용자에게 알려 팀원과 공유하게 한다.
+- 커밋 메시지: `feat: 예약 생성 기능 구현` (feat, fix, docs, style, refactor, test, chore)
+- 기능이나 결정이 바뀌면 같은 PR에서 아래 "현재 상태"와 "결정"을 고친다.
+
+## 교수님 필수 요구사항
+마이크로서비스 2개 이상, DB, UI, UI와 API 연동, MSA 기반 Kubernetes 배포, 실제 작동하는 서비스
+
+## 결정
+- 백엔드: Java 17, Spring Boot 4.0.5, Maven. 화면: HTML/CSS/JS + nginx
+- 서비스 3개: charger(8001), reservation(8002), notification(8003). 통신은 REST
+- MySQL 1대에 스키마 3개. 서비스마다 전용 DB 계정으로 자기 스키마만 접근하고, 스키마 간 외래키를 두지 않는다.
+- 개발은 Docker Compose, 배포는 Docker Desktop Kubernetes (stud03은 쓰지 않음)
+- 화면 주소: `/` 역할 선택, `/user/` 손님, `/admin/` 관리자. 공통 JS는 `frontend/assets/common.js`
+- 로그인 없음(사용자 ID 선택), 충전은 시뮬레이션, 과태료는 안내만
+
+## 코드 규칙
+- `charger-service`의 패키지 구조(controller, service, repository, domain, dto, exception)를 따른다.
+- JSON 키와 DB는 snake_case, Java·JavaScript 변수는 camelCase
+- 성공: `{"success": true, "message": "...", "data": ...}`
+- 실패: `{"success": false, "error_code": "...", "message": "...", "data": null}`
+- 테이블은 `database/`의 SQL로만 변경한다 (`ddl-auto: validate`).
+- 시간은 UTC로 저장하고 API는 시간대가 있는 ISO 8601을 쓴다. 하루 예약 횟수는 한국 날짜 기준이다.
+- 예약 단위, 유예 시간 등 정책 수치는 코드에 쓰지 말고 환경변수로 둔다.
+- 비밀번호는 `.env`(로컬)와 Secret(Kubernetes)에만 두고 커밋하지 않는다.
+
+## 상태값
+- charger_status: AVAILABLE, RESERVED, CHARGING, COMPLETED, OVERSTAYED, MAINTENANCE
+- reservation_status: CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW
+- waiting_status: WAITING, ASSIGNED, CANCELLED, EXPIRED
+- charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
+
+## 현재 상태
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 화면 분리(관리자는 조회만)
+- 다음: Docker Desktop Kubernetes 배포 → reservation-service(예약·취소·중복 방지) → notification-service → 대기·자동 배정 → 미방문 → 충전·차량 이동 → 관리자 기능
+
+## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
+- 하루 예약 횟수(제안 2회), 취소·미방문 시 횟수 처리
+- 미방문 유예(제안 5분), 차량 이동 유예(제안 10분)
+- 자동 배정된 사람의 방문 유예 시간과 최소 잔여 시간
+- 관리자 기능 범위 (충전소·정책·미이동 관리를 빼자는 메모가 있음)
+- 역할 분담 초안: A는 charger + 사용자 화면, B는 reservation + notification + 관리자 화면
+
+## 설계 제안 (구현 전 팀원과 확인)
+- 예약 API는 `/api/reservations/...` 아래에 모은다. `/api/chargers`, `/api/users`를 여러 서비스가 나눠 쓰면 nginx 경로가 꼬인다.
+- 중복 예약은 DB 제약으로 막는다: 슬롯의 `(charger_id, start_time)`과 `(user_id, start_time)`을 각각 유일하게 한다.
+- 알림 실패로 예약을 되돌리지 않는다. 재요청은 같은 `event_id`로 중복을 막는다.
+- 서비스 간 호출에는 timeout을 둔다. 스케줄러가 있는 서비스는 replica 1개로 시작한다.

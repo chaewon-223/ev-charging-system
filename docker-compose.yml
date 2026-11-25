@@ -1,0 +1,50 @@
+name: ev-charging-system
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 파일이 필요합니다}
+      CHARGER_DB_PASSWORD: ${CHARGER_DB_PASSWORD:?.env 파일이 필요합니다}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # DB를 처음 만들 때만 파일 이름 순서대로 실행된다.
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP로 검사해야 초기화 중인 임시 서버를 정상으로 착각하지 않는다.
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h127.0.0.1 -ucharger_user -p$$CHARGER_DB_PASSWORD -e 'SELECT 1' charger_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  charger-service:
+    build: ./charger-service
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: charger_db
+      DB_USER: charger_user
+      DB_PASSWORD: ${CHARGER_DB_PASSWORD}
+    ports:
+      - "8001:8001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8088:80"
+    volumes:
+      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
+      - ./frontend/admin:/usr/share/nginx/html/admin:ro
+      - ./frontend/user:/usr/share/nginx/html/user:ro
+      - ./frontend/assets:/usr/share/nginx/html/assets:ro
+    depends_on:
+      - charger-service
+
+volumes:
+  mysql_data:

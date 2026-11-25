@@ -1,0 +1,118 @@
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2933;
+  --text-sub: #66788a;
+  --line: #e1e7ee;
+  --accent: #1a7f5a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.page-header {
+  padding: 32px 16px 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.page-header h1 { margin: 0 0 4px; font-size: 24px; }
+.page-subtitle { margin: 0; color: var(--text-sub); font-size: 14px; }
+
+.page-main { max-width: 720px; margin: 0 auto; padding: 8px 16px 48px; }
+
+.message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 14px;
+}
+
+.station-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.station-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.station-button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.station-button:hover { background: #fafcfd; }
+.station-name { font-weight: 600; font-size: 16px; }
+.station-address { color: var(--text-sub); font-size: 13px; }
+.station-count { color: var(--accent); font-size: 13px; font-weight: 600; }
+
+.charger-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+
+.charger-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.charger-item:last-child { border-bottom: 0; }
+.charger-name { font-weight: 600; min-width: 48px; }
+.charger-type { color: var(--text-sub); flex: 1; }
+
+.status-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eef1f4;
+  color: var(--text-sub);
+}
+
+.status-available { background: #e3f5ec; color: #12704b; }
+.status-charging { background: #e5effc; color: #1b4f9c; }
+.status-reserved { background: #fdf2d8; color: #8a6100; }
+.status-maintenance { background: #eef1f4; color: #66788a; }
+.status-completed,
+.status-overstayed { background: #fde8e8; color: #a12626; }
+
+/* 역할 선택 / 상단 이동 */
+.role-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.role-card { display: grid; gap: 6px; padding: 24px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; color: inherit; text-decoration: none; }
+.role-card:hover, .role-card:focus-visible { border-color: var(--accent); }
+.role-name { font-size: 18px; font-weight: 600; }
+.role-desc { color: var(--text-sub); font-size: 14px; }
+.top-nav { max-width: 720px; margin: 0 auto; padding: 16px 16px 0; display: flex; justify-content: space-between; font-size: 14px; }
+.top-nav a { color: var(--accent); }
+.role-tag { font-weight: 600; }
+
+/* 관리자 */
+.admin-page { --accent: #1b4f9c; }
+.admin-page .top-nav, .admin-page .page-header, .admin-page .page-main { max-width: 960px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.summary-item { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.summary-item dt { color: var(--text-sub); font-size: 13px; }
+.summary-item dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; }
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+.admin-table th, .admin-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table th { color: var(--text-sub); font-weight: 600; }
