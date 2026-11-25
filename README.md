@@ -18,6 +18,8 @@
 
 - 중지: `docker compose down`
 - `database/` 파일이나 DB 비밀번호를 바꿨을 때: `docker compose down -v` 후 재실행 (**DB 데이터가 모두 지워짐**)
+- 샘플 데이터(`02-seed.sql`)만 바뀌었을 때는 DB를 지우지 않고 적용:
+  `docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/02-seed.sql'`
 - Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`
 - 테스트: `charger-service` 폴더에서 `./mvnw test` (JDK 17 이상)
 
