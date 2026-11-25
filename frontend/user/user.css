@@ -27,3 +27,6 @@
 .slot:disabled { background: #eef1f4; color: var(--text-sub); cursor: not-allowed; }
 .slot[aria-pressed="true"] { border-color: var(--accent); background: #e3f5ec; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.slot.reserved { background: #fff4e5; }
+.status-waiting { background: #fdf2d8; color: #8a6100; }
+.status-assigned { background: #e3f5ec; color: #12704b; }

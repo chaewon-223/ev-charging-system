@@ -43,8 +43,8 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약(reservation-service)
-- 다음: Docker Desktop Kubernetes 배포 → 대기·자동 배정 → notification-service → 미방문 → 충전·차량 이동 → 관리자 기능
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service)
+- 다음: Docker Desktop Kubernetes 배포 → notification-service → 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
 - 하루 예약 횟수(제안 2회), 취소·미방문 시 횟수 처리

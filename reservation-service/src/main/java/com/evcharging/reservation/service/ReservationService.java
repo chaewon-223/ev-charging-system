@@ -3,18 +3,19 @@ package com.evcharging.reservation.service;
 import com.evcharging.reservation.client.ChargerClient;
 import com.evcharging.reservation.domain.Reservation;
 import com.evcharging.reservation.domain.ReservationStatus;
+import com.evcharging.reservation.domain.Waiting;
+import com.evcharging.reservation.domain.WaitingStatus;
 import com.evcharging.reservation.dto.*;
 import com.evcharging.reservation.exception.ApiException;
 import com.evcharging.reservation.repository.ReservationRepository;
 import com.evcharging.reservation.repository.UserRepository;
+import com.evcharging.reservation.repository.WaitingRepository;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ReservationService {
@@ -22,17 +23,22 @@ public class ReservationService {
     private final ReservationRepository reservations;
     private final ChargerClient chargerClient;
     private final SlotPolicy slots;
-    private final TransactionTemplate tx;
+    private final TxRunner tx;
+    private final WaitingRepository waitings;
+    private final WaitingService waitingService;
     private final int maxDaily;
 
     public ReservationService(UserRepository users, ReservationRepository reservations, ChargerClient chargerClient,
-                              SlotPolicy slots, TransactionTemplate tx,
+                              SlotPolicy slots, TxRunner tx,
+                              WaitingRepository waitings, WaitingService waitingService,
                               @Value("${app.max-daily-reservations}") int maxDaily) {
         this.users = users;
         this.reservations = reservations;
         this.chargerClient = chargerClient;
         this.slots = slots;
         this.tx = tx;
+        this.waitings = waitings;
+        this.waitingService = waitingService;
         this.maxDaily = maxDaily;
     }
 
@@ -56,6 +62,8 @@ public class ReservationService {
         chargerClient.requireUsable(chargerId);
         List<Reservation> active = reservations.findChargerOverlaps(
                 chargerId, ReservationStatus.ACTIVE, slots.now(), slots.dayEnd());
+        List<Waiting> queue = waitings.findByChargerIdAndWaitingStatusAndStartTimeGreaterThanEqual(
+                chargerId, WaitingStatus.WAITING, slots.now());
         return slots.bookableStarts().stream().map(start -> {
             Instant end = slots.endOf(start);
             String status = active.stream()
@@ -63,7 +71,9 @@ public class ReservationService {
                     .findFirst()
                     .map(r -> r.getUserId().equals(userId) ? "MINE" : "RESERVED")
                     .orElse("AVAILABLE");
-            return new SlotResponse(SlotPolicy.kst(start), SlotPolicy.kst(end), status);
+            List<Waiting> waiting = queue.stream().filter(w -> w.getStartTime().equals(start)).toList();
+            return new SlotResponse(SlotPolicy.kst(start), SlotPolicy.kst(end), status, waiting.size(),
+                    waiting.stream().anyMatch(w -> w.getUserId().equals(userId)));
         }).toList();
     }
 
@@ -77,8 +87,8 @@ public class ReservationService {
         // 다른 서비스 호출은 DB 잠금을 잡기 전에 끝낸다.
         chargerClient.requireUsable(request.chargerId());
         try {
-            return tx.execute(status -> save(request.userId(), request.chargerId(), start));
-        } catch (DataIntegrityViolationException | ConcurrencyFailureException e) {
+            return tx.run(() -> save(request.userId(), request.chargerId(), start));
+        } catch (DataIntegrityViolationException e) {
             throw conflict("이미 예약된 시간대입니다.");
         }
     }
@@ -99,11 +109,12 @@ public class ReservationService {
         }
         Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, start, end));
         reservations.occupySlot(saved.getReservationId());
+        waitings.cancelOwn(userId, chargerId, start);
         return ReservationResponse.of(saved);
     }
 
     public ReservationResponse cancel(Integer reservationId, Integer userId) {
-        return tx.execute(status -> {
+        return tx.run(() -> {
             Reservation r = reservations.findByIdForUpdate(reservationId)
                     .filter(found -> found.getUserId().equals(userId))
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RESERVATION_NOT_FOUND",
@@ -115,6 +126,7 @@ public class ReservationService {
             r.cancel(slots.now());
             reservations.saveAndFlush(r);
             reservations.releaseSlot(reservationId);
+            waitingService.assignNext(r.getChargerId(), r.getStartTime(), r.getEndTime());
             return ReservationResponse.of(r);
         });
     }

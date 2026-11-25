@@ -80,4 +80,25 @@ CREATE TABLE IF NOT EXISTS reservation_slots (
     CONSTRAINT fk_slots_user FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
 
+-- waiting_status: WAITING / ASSIGNED / CANCELLED / EXPIRED
+CREATE TABLE IF NOT EXISTS waiting_list (
+    waiting_id              INT         NOT NULL AUTO_INCREMENT,
+    user_id                 INT         NOT NULL,
+    charger_id              INT         NOT NULL,
+    start_time              DATETIME    NOT NULL,
+    end_time                DATETIME    NOT NULL,
+    waiting_status          VARCHAR(30) NOT NULL,
+    assigned_reservation_id INT         NULL,
+    requested_at            DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    assigned_at             DATETIME    NULL,
+    updated_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    -- 대기 중일 때만 1: 같은 시간에 중복 대기를 DB가 막고, 취소 후에는 다시 신청할 수 있다.
+    is_active               TINYINT GENERATED ALWAYS AS (IF(waiting_status = 'WAITING', 1, NULL)) VIRTUAL,
+    PRIMARY KEY (waiting_id),
+    UNIQUE KEY uk_waiting_active (user_id, charger_id, start_time, is_active),
+    KEY idx_waiting_slot (charger_id, start_time, waiting_status, waiting_id),
+    CONSTRAINT fk_waiting_user FOREIGN KEY (user_id) REFERENCES users (user_id),
+    CONSTRAINT fk_waiting_reservation FOREIGN KEY (assigned_reservation_id) REFERENCES reservations (reservation_id)
+);
+
 -- notification_db 의 테이블은 해당 서비스 개발 시 추가한다.
