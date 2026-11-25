@@ -10,8 +10,8 @@ const STATUS_LABELS = {
 };
 
 // API 호출 공통 함수: {"success": true, "data": ...} 형식에서 data만 꺼낸다.
-async function fetchApi(path) {
-  const response = await fetch(path);
+async function fetchApi(path, options) {
+  const response = await fetch(path, options);
   const body = await response.json();
   if (!response.ok || !body.success) {
     throw new Error(body.message || '요청에 실패했어요.');

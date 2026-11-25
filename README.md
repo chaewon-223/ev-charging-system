@@ -17,9 +17,10 @@
 | MySQL (Workbench 등) | localhost:3307 |
 
 - 중지: `docker compose down`
-- `database/` 파일이나 DB 비밀번호를 바꿨을 때: `docker compose down -v` 후 재실행 (**DB 데이터가 모두 지워짐**)
-- 샘플 데이터(`02-seed.sql`)만 바뀌었을 때는 DB를 지우지 않고 적용:
-  `docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/02-seed.sql'`
+- `git pull` 후에는 `docker compose up -d --build`만 하면 테이블·샘플 데이터도 자동 적용 (기존 데이터 유지)
+- `.env` 항목이 늘었다는 오류가 나오면 `.env.example`에서 그 줄을 `.env`에 추가
+- DB를 완전히 비우려면 `docker compose down -v` (**데이터가 모두 지워짐**)
+- 시연 모드: `.env`의 `RESERVATION_SLOT_MINUTES=2`로 바꾸고 다시 실행
 - Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`
 - 테스트: `charger-service` 폴더에서 `./mvnw test` (JDK 17 이상)
 
@@ -27,7 +28,8 @@
 - `charger-service/` 충전소·충전기 (8001)
 - `frontend/` 손님·관리자 화면. 서로 다른 이미지·컨테이너로 실행 (nginx)
 - `database/` 테이블, 샘플 데이터, DB 계정
-- 예정: `reservation-service/` (8002), `notification-service/` (8003), `k8s/`
+- `reservation-service/` 사용자·예약 (8002)
+- 예정: `notification-service/` (8003), `k8s/`
 
 ## 공통 규칙
 - Java 17, Spring Boot 4.0.5, 패키지 `com.evcharging.<서비스>`

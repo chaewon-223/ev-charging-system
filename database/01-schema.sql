@@ -1,5 +1,5 @@
 -- ev-charging-system | MySQL 초기화 스크립트
--- MySQL 서버 1대에 서비스별 스키마를 분리한다. (최초 실행 시 1회만 자동 실행됨)
+-- MySQL 서버 1대에 서비스별 스키마를 분리한다. (실행할 때마다 db-init 이 적용하므로 여러 번 실행해도 되게 작성한다)
 
 SET NAMES utf8mb4;
 
@@ -37,4 +37,47 @@ CREATE TABLE IF NOT EXISTS chargers (
         FOREIGN KEY (station_id) REFERENCES stations (station_id)
 );
 
--- reservation_db, notification_db 의 테이블은 해당 서비스 개발 시 추가한다.
+-- ---------------------------------------------------------------
+-- reservation_db (reservation-service 전용, 시간은 모두 UTC)
+-- ---------------------------------------------------------------
+USE reservation_db;
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id    INT          NOT NULL AUTO_INCREMENT,
+    user_name  VARCHAR(100) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id)
+);
+
+-- reservation_status: CONFIRMED / CHECKED_IN / IN_PROGRESS / COMPLETED / CANCELLED / NO_SHOW
+CREATE TABLE IF NOT EXISTS reservations (
+    reservation_id     INT         NOT NULL AUTO_INCREMENT,
+    user_id            INT         NOT NULL,
+    charger_id         INT         NOT NULL,
+    start_time         DATETIME    NOT NULL,
+    end_time           DATETIME    NOT NULL,
+    reservation_status VARCHAR(30) NOT NULL,
+    checked_in_at      DATETIME    NULL,
+    cancelled_at       DATETIME    NULL,
+    created_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (reservation_id),
+    KEY idx_reservations_user (user_id, start_time),
+    KEY idx_reservations_charger (charger_id, start_time),
+    CONSTRAINT fk_reservations_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+);
+
+-- 활성 예약만 들어 있는 표. 동시에 요청해도 DB가 중복을 막는다.
+CREATE TABLE IF NOT EXISTS reservation_slots (
+    charger_id     INT      NOT NULL,
+    start_time     DATETIME NOT NULL,
+    reservation_id INT      NOT NULL,
+    user_id        INT      NOT NULL,
+    PRIMARY KEY (charger_id, start_time),
+    UNIQUE KEY uk_slots_reservation (reservation_id),
+    UNIQUE KEY uk_slots_user_time (user_id, start_time),
+    CONSTRAINT fk_slots_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (reservation_id),
+    CONSTRAINT fk_slots_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+);
+
+-- notification_db 의 테이블은 해당 서비스 개발 시 추가한다.

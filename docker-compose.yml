@@ -6,19 +6,30 @@ services:
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 파일이 필요합니다}
-      CHARGER_DB_PASSWORD: ${CHARGER_DB_PASSWORD:?.env 파일이 필요합니다}
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # DB를 처음 만들 때만 파일 이름 순서대로 실행된다.
-      - ./database:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # TCP로 검사해야 초기화 중인 임시 서버를 정상으로 착각하지 않는다.
-      test: ["CMD-SHELL", "mysql --protocol=TCP -h127.0.0.1 -ucharger_user -p$$CHARGER_DB_PASSWORD -e 'SELECT 1' charger_db"]
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -uroot -e 'SELECT 1'"]
       interval: 5s
       timeout: 5s
       retries: 30
+
+  # 실행할 때마다 테이블·샘플 데이터·계정을 맞추고 종료한다 (기존 데이터 유지)
+  db-init:
+    image: mysql:8.0
+    entrypoint: ["sh", "/database/apply.sh"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      CHARGER_DB_PASSWORD: ${CHARGER_DB_PASSWORD:?.env에 추가하세요}
+      RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:?.env에 추가하세요 (.env.example 참고)}
+    volumes:
+      - ./database:/database:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   charger-service:
     build: ./charger-service
@@ -32,8 +43,27 @@ services:
       # 개발 확인용: 내 PC에서만 접속 (손님이 API에 직접 접근하지 못하게)
       - "127.0.0.1:8001:8001"
     depends_on:
-      mysql:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
+  reservation-service:
+    build: ./reservation-service
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: reservation_db
+      DB_USER: reservation_user
+      DB_PASSWORD: ${RESERVATION_DB_PASSWORD}
+      CHARGER_SERVICE_URL: http://charger-service:8001
+      RESERVATION_SLOT_MINUTES: ${RESERVATION_SLOT_MINUTES:-30}
+      MAX_DAILY_RESERVATIONS: ${MAX_DAILY_RESERVATIONS:-2}
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      charger-service:
+        condition: service_started
 
   frontend:
     build:
@@ -46,6 +76,7 @@ services:
       - ./frontend/assets:/usr/share/nginx/html/assets:ro
     depends_on:
       - charger-service
+      - reservation-service
 
   admin-frontend:
     build:

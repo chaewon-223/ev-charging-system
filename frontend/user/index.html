@@ -5,17 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>전기차 충전기 예약 시스템</title>
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
 </head>
 <body>
   <header class="page-header">
     <h1>전기차 충전기 예약</h1>
-    <p class="page-subtitle">충전소를 선택하면 충전기 상태를 확인할 수 있어요.</p>
+    <div class="user-bar">
+      <label>사용자 <select id="user-select"></select></label>
+      <span id="today"></span>
+      <span id="quota" class="quota"></span>
+    </div>
   </header>
 
   <main class="page-main">
-    <p id="message" class="message" hidden></p>
-    <ul id="station-list" class="station-list"></ul>
+    <p id="message" class="message" role="status" hidden></p>
+
+    <section>
+      <h2>내 예약</h2>
+      <ul id="my-reservations" class="reservation-list"></ul>
+    </section>
+
+    <section>
+      <h2>충전소</h2>
+      <ul id="station-list" class="station-list"></ul>
+    </section>
   </main>
+
+  <dialog id="slot-dialog" class="slot-dialog">
+    <h2 id="slot-title"></h2>
+    <p class="page-subtitle">예약할 시간을 고르세요.</p>
+    <div id="slot-list" class="slot-list"></div>
+    <p id="slot-message" class="message" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="slot-close" type="button" class="button">닫기</button>
+      <button id="slot-confirm" type="button" class="button primary" disabled>예약하기</button>
+    </div>
+  </dialog>
 
   <script src="/assets/common.js"></script>
   <script src="/user/app.js"></script>

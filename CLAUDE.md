@@ -31,7 +31,7 @@
 - JSON 키와 DB는 snake_case, Java·JavaScript 변수는 camelCase
 - 성공: `{"success": true, "message": "...", "data": ...}`
 - 실패: `{"success": false, "error_code": "...", "message": "...", "data": null}`
-- 테이블은 `database/`의 SQL로만 변경한다 (`ddl-auto: validate`).
+- 테이블은 `database/`의 SQL로만 변경한다 (`ddl-auto: validate`). 실행할 때마다 db-init이 적용하므로 여러 번 실행해도 안전하게 쓴다.
 - 시간은 UTC로 저장하고 API는 시간대가 있는 ISO 8601을 쓴다. 하루 예약 횟수는 한국 날짜 기준이다.
 - 예약 단위, 유예 시간 등 정책 수치는 코드에 쓰지 말고 환경변수로 둔다.
 - 비밀번호는 `.env`(로컬)와 Secret(Kubernetes)에만 두고 커밋하지 않는다.
@@ -43,8 +43,8 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만)
-- 다음: Docker Desktop Kubernetes 배포 → reservation-service(예약·취소·중복 방지) → notification-service → 대기·자동 배정 → 미방문 → 충전·차량 이동 → 관리자 기능
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약(reservation-service)
+- 다음: Docker Desktop Kubernetes 배포 → 대기·자동 배정 → notification-service → 미방문 → 충전·차량 이동 → 관리자 기능
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
 - 하루 예약 횟수(제안 2회), 취소·미방문 시 횟수 처리

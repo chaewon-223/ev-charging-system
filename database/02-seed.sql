@@ -41,3 +41,11 @@ AS new ON DUPLICATE KEY UPDATE
     station_id = new.station_id,
     charger_name = new.charger_name,
     charger_type = new.charger_type;
+
+USE reservation_db;
+
+INSERT INTO users (user_id, user_name) VALUES
+    (1, '사용자 A'),
+    (2, '사용자 B'),
+    (3, '사용자 C')
+AS new ON DUPLICATE KEY UPDATE user_name = new.user_name;
