@@ -6,9 +6,10 @@
 ## 작업 방식
 - 한국어로 설명한다. 실행·테스트로 확인한 것과 확인하지 못한 것을 구분해서 알린다.
 - 작업 시작 전 `git status`를 확인하고 최신 main을 가져온다. 커밋하지 않은 변경을 지우지 않는다.
-- 첫 뼈대만 main에 올린다. 이후에는 `feature/*` 브랜치에서 작업하고 PR로 합친다.
-- 커밋, push, PR, DB 초기화(`docker compose down -v`)는 사용자 확인을 받고 한다.
-- 상대 담당 서비스나 공통 파일(`database/`, `docker-compose.yml`, `frontend/nginx.conf`, 이 파일)을 바꿀 때는 사용자에게 알려 팀원과 공유하게 한다.
+- 작은 수정은 빌드·동작 확인 후 main에 커밋·push해 팀원에게 바로 반영한다. 큰 기능은 `feature/*` 브랜치와 PR을 쓴다.
+- 커밋·push를 자동으로 할지는 각자 자기 사용자의 승인을 따른다.
+- force push, 충돌 시 상대 코드 덮어쓰기, DB 초기화(`docker compose down -v`)는 사용자 확인을 받고 한다.
+- 상대 담당 서비스나 공통 파일(`database/`, `docker-compose.yml`, `frontend/nginx.*.conf`, 이 파일)을 바꿀 때는 사용자에게 알려 팀원과 공유하게 한다.
 - 커밋 메시지: `feat: 예약 생성 기능 구현` (feat, fix, docs, style, refactor, test, chore)
 - 기능이나 결정이 바뀌면 같은 PR에서 아래 "현재 상태"와 "결정"을 고친다.
 
@@ -20,7 +21,8 @@
 - 서비스 3개: charger(8001), reservation(8002), notification(8003). 통신은 REST
 - MySQL 1대에 스키마 3개. 서비스마다 전용 DB 계정으로 자기 스키마만 접근하고, 스키마 간 외래키를 두지 않는다.
 - 개발은 Docker Compose, 배포는 Docker Desktop Kubernetes (stud03은 쓰지 않음)
-- 화면 주소: `/` 역할 선택, `/user/` 손님, `/admin/` 관리자. 공통 JS는 `frontend/assets/common.js`
+- 화면 분리: 손님 8088(`frontend`), 관리자 8089(`admin-frontend`, 127.0.0.1 전용). 손님 화면에 관리자 링크·파일·`/api/admin` 경로를 넣지 않는다. 관리자 API는 `/api/admin/...`으로 만들고 `nginx.admin.conf`에만 연결한다.
+- Kubernetes에서도 관리자 화면과 백엔드 서비스는 ClusterIP로 두고 손님 화면만 외부에 공개한다.
 - 로그인 없음(사용자 ID 선택), 충전은 시뮬레이션, 과태료는 안내만
 
 ## 코드 규칙
@@ -40,7 +42,7 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 화면 분리(관리자는 조회만)
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만)
 - 다음: Docker Desktop Kubernetes 배포 → reservation-service(예약·취소·중복 방지) → notification-service → 대기·자동 배정 → 미방문 → 충전·차량 이동 → 관리자 기능
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)

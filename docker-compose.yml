@@ -29,19 +29,33 @@ services:
       DB_USER: charger_user
       DB_PASSWORD: ${CHARGER_DB_PASSWORD}
     ports:
-      - "8001:8001"
+      # 개발 확인용: 내 PC에서만 접속 (손님이 API에 직접 접근하지 못하게)
+      - "127.0.0.1:8001:8001"
     depends_on:
       mysql:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: user
     ports:
       - "8088:80"
     volumes:
-      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
-      - ./frontend/admin:/usr/share/nginx/html/admin:ro
       - ./frontend/user:/usr/share/nginx/html/user:ro
+      - ./frontend/assets:/usr/share/nginx/html/assets:ro
+    depends_on:
+      - charger-service
+
+  admin-frontend:
+    build:
+      context: ./frontend
+      target: admin
+    ports:
+      # 이 PC에서만 접속 가능. 127.0.0.1 을 지우면 외부에 공개되므로 지우지 않는다.
+      - "127.0.0.1:8089:80"
+    volumes:
+      - ./frontend/admin:/usr/share/nginx/html/admin:ro
       - ./frontend/assets:/usr/share/nginx/html/assets:ro
     depends_on:
       - charger-service

@@ -10,9 +10,8 @@
 
 | 확인 | 주소 |
 |---|---|
-| 역할 선택 | http://localhost:8088/ |
-| 손님 화면 | http://localhost:8088/user/ |
-| 관리자 화면 | http://localhost:8088/admin/ |
+| 손님 화면 | http://localhost:8088/ |
+| 관리자 화면 (실행한 PC에서만) | http://localhost:8089/ |
 | API | http://localhost:8001/api/stations |
 | Swagger | http://localhost:8001/swagger-ui.html |
 | MySQL (Workbench 등) | localhost:3307 |
@@ -24,7 +23,7 @@
 
 ## 구조
 - `charger-service/` 충전소·충전기 (8001)
-- `frontend/` 화면 + API 전달 (nginx)
+- `frontend/` 손님·관리자 화면. 서로 다른 이미지·컨테이너로 실행 (nginx)
 - `database/` 테이블, 샘플 데이터, DB 계정
 - 예정: `reservation-service/` (8002), `notification-service/` (8003), `k8s/`
 
@@ -34,4 +33,4 @@
 - 응답: `{"success": true, "message": "...", "data": ...}` / 실패 시 `error_code` 추가
 - 테이블은 `database/`에서만 변경 (`ddl-auto: validate`), 시간은 UTC 저장
 - 서비스마다 자기 스키마·DB 계정만 사용
-- `feature/*` 브랜치에서 작업하고 PR로 합치기
+- 시작 전 `git pull --rebase origin main`, 확인된 수정은 바로 커밋·push. 큰 기능은 `feature/*` 브랜치 사용

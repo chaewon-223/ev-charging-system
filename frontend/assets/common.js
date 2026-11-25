@@ -1,4 +1,4 @@
-// 손님·관리자 화면이 함께 쓰는 함수
+// 공통 함수
 
 const STATUS_LABELS = {
   AVAILABLE: '이용 가능',
