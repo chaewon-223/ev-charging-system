@@ -24,6 +24,7 @@
 .button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); color: inherit; cursor: pointer; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.danger { background: #a12626; border-color: #a12626; color: #fff; }
 .button.wide { width: 100%; padding: 10px; font-size: 15px; }
 .button:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -94,3 +95,8 @@
 .form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .login-card .message { margin-top: 12px; }
 .demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }
+
+/* 확인창 */
+.confirm-dialog { width: min(360px, calc(100% - 32px)); border: 0; border-radius: 12px; padding: 20px; color: var(--text); }
+.confirm-dialog::backdrop { background: rgb(31 41 51 / 45%); }
+.confirm-text { margin: 0 0 16px; font-size: 15px; }

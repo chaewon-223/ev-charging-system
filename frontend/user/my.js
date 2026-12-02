@@ -56,7 +56,7 @@ function renderWaitings(waitings) {
 }
 
 async function cancel(path, question, done, button) {
-  if (!window.confirm(question)) return;
+  if (!(await askConfirm(question, '네, 취소할게요'))) return;
   button.disabled = true;
   try {
     await apiPost(path);
