@@ -14,11 +14,20 @@
       <label>사용자 <select id="user-select"></select></label>
       <span id="today"></span>
       <span id="quota" class="quota"></span>
+      <a id="notice-count" class="notice-count" href="#notifications">알림</a>
     </div>
   </header>
 
   <main class="page-main">
     <p id="message" class="message" role="status" hidden></p>
+
+    <section id="notifications">
+      <div class="section-head">
+        <h2>알림</h2>
+        <button id="read-all" type="button" class="button" hidden>모두 읽음</button>
+      </div>
+      <ul id="notice-list" class="reservation-list"></ul>
+    </section>
 
     <section>
       <h2>내 예약</h2>

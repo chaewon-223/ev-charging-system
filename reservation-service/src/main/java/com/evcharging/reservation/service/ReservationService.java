@@ -12,6 +12,7 @@ import com.evcharging.reservation.repository.UserRepository;
 import com.evcharging.reservation.repository.WaitingRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,11 +27,12 @@ public class ReservationService {
     private final TxRunner tx;
     private final WaitingRepository waitings;
     private final WaitingService waitingService;
+    private final Notifier notifier;
     private final int maxDaily;
 
     public ReservationService(UserRepository users, ReservationRepository reservations, ChargerClient chargerClient,
                               SlotPolicy slots, TxRunner tx,
-                              WaitingRepository waitings, WaitingService waitingService,
+                              WaitingRepository waitings, WaitingService waitingService, Notifier notifier,
                               @Value("${app.max-daily-reservations}") int maxDaily) {
         this.users = users;
         this.reservations = reservations;
@@ -39,6 +41,7 @@ public class ReservationService {
         this.tx = tx;
         this.waitings = waitings;
         this.waitingService = waitingService;
+        this.notifier = notifier;
         this.maxDaily = maxDaily;
     }
 
@@ -87,7 +90,9 @@ public class ReservationService {
         // 다른 서비스 호출은 DB 잠금을 잡기 전에 끝낸다.
         chargerClient.requireUsable(request.chargerId());
         try {
-            return tx.run(() -> save(request.userId(), request.chargerId(), start));
+            ReservationResponse saved = tx.run(() -> save(request.userId(), request.chargerId(), start));
+            notifier.reservationConfirmed(saved);
+            return saved;
         } catch (DataIntegrityViolationException e) {
             throw conflict("이미 예약된 시간대입니다.");
         }
@@ -114,7 +119,7 @@ public class ReservationService {
     }
 
     public ReservationResponse cancel(Integer reservationId, Integer userId) {
-        return tx.run(() -> {
+        Cancelled result = tx.run(() -> {
             Reservation r = reservations.findByIdForUpdate(reservationId)
                     .filter(found -> found.getUserId().equals(userId))
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RESERVATION_NOT_FOUND",
@@ -126,9 +131,16 @@ public class ReservationService {
             r.cancel(slots.now());
             reservations.saveAndFlush(r);
             reservations.releaseSlot(reservationId);
-            waitingService.assignNext(r.getChargerId(), r.getStartTime(), r.getEndTime());
-            return ReservationResponse.of(r);
+            Optional<WaitingResponse> assigned =
+                    waitingService.assignNext(r.getChargerId(), r.getStartTime(), r.getEndTime());
+            return new Cancelled(ReservationResponse.of(r), assigned);
         });
+        notifier.reservationCancelled(result.reservation());
+        result.assigned().ifPresent(notifier::waitingAssigned);
+        return result.reservation();
+    }
+
+    private record Cancelled(ReservationResponse reservation, Optional<WaitingResponse> assigned) {
     }
 
     private void requireBookable(Instant start) {

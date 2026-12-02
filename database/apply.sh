@@ -17,4 +17,5 @@ SQL
 }
 account charger_user charger_db "$CHARGER_DB_PASSWORD"
 account reservation_user reservation_db "$RESERVATION_DB_PASSWORD"
+account notification_user notification_db "$NOTIFICATION_DB_PASSWORD"
 echo "DB 준비 완료"

@@ -33,10 +33,11 @@ public class WaitingService {
     private final SlotPolicy slots;
     private final TxRunner tx;
     private final int maxDaily;
+    private final Notifier notifier;
 
     public WaitingService(UserRepository users, ReservationRepository reservations, WaitingRepository waitings,
                           ChargerClient chargerClient, SlotPolicy slots, TxRunner tx,
-                          @Value("${app.max-daily-reservations}") int maxDaily) {
+                          @Value("${app.max-daily-reservations}") int maxDaily, Notifier notifier) {
         this.users = users;
         this.reservations = reservations;
         this.waitings = waitings;
@@ -44,6 +45,7 @@ public class WaitingService {
         this.slots = slots;
         this.tx = tx;
         this.maxDaily = maxDaily;
+        this.notifier = notifier;
     }
 
     public List<WaitingResponse> getUserWaitings(Integer userId) {
@@ -61,7 +63,9 @@ public class WaitingService {
         Instant start = request.startTime().toInstant();
         chargerClient.requireUsable(request.chargerId());
         try {
-            return tx.run(() -> save(request.userId(), request.chargerId(), start));
+            WaitingResponse saved = tx.run(() -> save(request.userId(), request.chargerId(), start));
+            notifier.waitingRegistered(saved);
+            return saved;
         } catch (DataIntegrityViolationException e) {
             throw conflict("WAITING_ALREADY_EXISTS", "이미 대기 신청한 시간입니다.");
         }
@@ -104,7 +108,7 @@ public class WaitingService {
      * 빈 칸을 대기 1순위부터 확인해 배정한다. 칸을 비운 트랜잭션 안에서 호출해야 한다.
      * 하루 횟수를 다 썼거나 같은 시간에 예약이 있는 사람은 건너뛴다.
      */
-    public Optional<Reservation> assignNext(Integer chargerId, Instant start, Instant end) {
+    public Optional<WaitingResponse> assignNext(Integer chargerId, Instant start, Instant end) {
         if (!end.isAfter(slots.now())) {
             return Optional.empty();
         }
@@ -120,7 +124,7 @@ public class WaitingService {
             w.assign(saved.getReservationId(), slots.now());
             waitings.saveAndFlush(w);
             log.info("대기 자동 배정 waitingId={} reservationId={}", w.getWaitingId(), saved.getReservationId());
-            return Optional.of(saved);
+            return Optional.of(WaitingResponse.of(w, null));
         }
         return Optional.empty();
     }

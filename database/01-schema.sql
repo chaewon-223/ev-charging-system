@@ -101,4 +101,25 @@ CREATE TABLE IF NOT EXISTS waiting_list (
     CONSTRAINT fk_waiting_reservation FOREIGN KEY (assigned_reservation_id) REFERENCES reservations (reservation_id)
 );
 
--- notification_db 의 테이블은 해당 서비스 개발 시 추가한다.
+-- ---------------------------------------------------------------
+-- notification_db (notification-service 전용, 시간은 모두 UTC)
+-- ---------------------------------------------------------------
+USE notification_db;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id   INT          NOT NULL AUTO_INCREMENT,
+    event_id          VARCHAR(100) NOT NULL,
+    user_id           INT          NOT NULL,
+    reservation_id    INT          NULL,
+    session_id        INT          NULL,
+    notification_type VARCHAR(50)  NOT NULL,
+    title             VARCHAR(100) NOT NULL,
+    message           VARCHAR(500) NOT NULL,
+    is_read           BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at           DATETIME     NULL,
+    PRIMARY KEY (notification_id),
+    -- 같은 이벤트를 여러 번 보내도 알림은 하나만 생긴다.
+    UNIQUE KEY uk_notifications_event (event_id),
+    KEY idx_notifications_user (user_id, notification_id)
+);

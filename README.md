@@ -35,7 +35,8 @@
 - `frontend/` 손님·관리자 화면. 서로 다른 이미지·컨테이너로 실행 (nginx)
 - `database/` 테이블, 샘플 데이터, DB 계정
 - `reservation-service/` 사용자·예약·대기 (8002)
-- 예정: `notification-service/` (8003), `k8s/`
+- `notification-service/` 알림 (8003)
+- 예정: `k8s/`
 
 ## 공통 규칙
 - Java 17, Spring Boot 4.0.5, 패키지 `com.evcharging.<서비스>`

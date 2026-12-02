@@ -1,0 +1,61 @@
+package com.evcharging.reservation.service;
+
+import com.evcharging.reservation.client.ChargerClient;
+import com.evcharging.reservation.client.NotificationClient;
+import com.evcharging.reservation.dto.ReservationResponse;
+import com.evcharging.reservation.dto.WaitingResponse;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+
+/**
+ * 예약·대기 알림. DB 처리가 끝난 뒤 따로 보내므로 알림이 실패해도 예약은 그대로 유지된다.
+ */
+@Component
+public class Notifier {
+    private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
+
+    private final NotificationClient client;
+    private final ChargerClient chargers;
+
+    public Notifier(NotificationClient client, ChargerClient chargers) {
+        this.client = client;
+        this.chargers = chargers;
+    }
+
+    @Async
+    public void reservationConfirmed(ReservationResponse r) {
+        send("reservation-" + r.reservationId() + "-confirmed", r.userId(), r.reservationId(),
+                "RESERVATION_CONFIRMED", "예약 완료",
+                slot(r.chargerId(), r.startTime(), r.endTime()) + " 예약이 완료되었습니다.");
+    }
+
+    @Async
+    public void reservationCancelled(ReservationResponse r) {
+        send("reservation-" + r.reservationId() + "-cancelled", r.userId(), r.reservationId(),
+                "RESERVATION_CANCELLED", "예약 취소",
+                slot(r.chargerId(), r.startTime(), r.endTime()) + " 예약이 취소되었습니다.");
+    }
+
+    @Async
+    public void waitingRegistered(WaitingResponse w) {
+        send("waiting-" + w.waitingId() + "-registered", w.userId(), null, "WAITING_REGISTERED", "대기 신청 완료",
+                slot(w.chargerId(), w.startTime(), w.endTime()) + " 대기 " + w.waitingPosition() + "번으로 신청되었습니다.");
+    }
+
+    @Async
+    public void waitingAssigned(WaitingResponse w) {
+        send("waiting-" + w.waitingId() + "-assigned", w.userId(), w.assignedReservationId(), "WAITING_ASSIGNED",
+                "자동 배정 완료",
+                "대기하던 " + slot(w.chargerId(), w.startTime(), w.endTime()) + " 예약이 자동으로 배정되었습니다.");
+    }
+
+    private String slot(Integer chargerId, OffsetDateTime start, OffsetDateTime end) {
+        return chargers.chargerName(chargerId) + " " + HM.format(start) + "~" + HM.format(end);
+    }
+
+    private void send(String eventId, Integer userId, Integer reservationId, String type, String title, String message) {
+        client.send(new NotificationClient.Request(eventId, userId, reservationId, type, title, message));
+    }
+}

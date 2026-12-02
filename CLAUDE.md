@@ -46,8 +46,8 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service)
-- 다음: Docker Desktop Kubernetes 배포 → notification-service → 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service), 예약·취소·대기·자동 배정 알림(notification-service)
+- 다음: Docker Desktop Kubernetes 배포 → 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
 - 하루 예약 횟수(제안 2회), 취소·미방문 시 횟수 처리
@@ -59,5 +59,5 @@
 ## 설계 제안 (구현 전 팀원과 확인)
 - 예약 API는 `/api/reservations/...` 아래에 모은다. `/api/chargers`, `/api/users`를 여러 서비스가 나눠 쓰면 nginx 경로가 꼬인다.
 - 중복 예약은 DB 제약으로 막는다: 슬롯의 `(charger_id, start_time)`과 `(user_id, start_time)`을 각각 유일하게 한다.
-- 알림 실패로 예약을 되돌리지 않는다. 재요청은 같은 `event_id`로 중복을 막는다.
+- 알림 실패로 예약을 되돌리지 않는다. 재요청은 같은 `event_id`로 중복을 막는다. (구현됨: 알림은 DB 처리 후 `Notifier`가 비동기로 보내고, 생성 API `/internal/notifications`는 손님 nginx에 연결하지 않는다.)
 - 서비스 간 호출에는 timeout을 둔다. 스케줄러가 있는 서비스는 replica 1개로 시작한다.

@@ -3,6 +3,8 @@ package com.evcharging.reservation.client;
 import com.evcharging.reservation.exception.ApiException;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -15,6 +17,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class ChargerClient {
     private final RestClient client;
+    private final Map<Integer, String> names = new ConcurrentHashMap<>();
 
     public ChargerClient(@Value("${app.charger-service-url}") String url) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -40,6 +43,19 @@ public class ChargerClient {
         }
     }
 
+    /** 알림 문구용. 실패하면 번호로 대신한다. */
+    public String chargerName(Integer chargerId) {
+        String name = names.computeIfAbsent(chargerId, id -> {
+            try {
+                Body body = client.get().uri("/api/chargers/{id}", id).retrieve().body(Body.class);
+                return body.data().name() + " 충전기";
+            } catch (RuntimeException e) {
+                return null; // 저장하지 않고 다음에 다시 시도
+            }
+        });
+        return name != null ? name : chargerId + "번 충전기";
+    }
+
     private ApiException unavailable() {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
                 "충전기 서비스에 연결할 수 없습니다.");
@@ -48,6 +64,7 @@ public class ChargerClient {
     private record Body(Charger data) {
     }
 
-    private record Charger(@JsonProperty("charger_status") String status) {
+    private record Charger(@JsonProperty("charger_status") String status,
+                           @JsonProperty("charger_name") String name) {
     }
 }

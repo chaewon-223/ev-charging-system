@@ -30,3 +30,10 @@
 .slot.reserved { background: #fff4e5; }
 .status-waiting { background: #fdf2d8; color: #8a6100; }
 .status-assigned { background: #e3f5ec; color: #12704b; }
+.notice-count { padding: 4px 10px; border-radius: 999px; background: #eef1f4; color: var(--text-sub); font-weight: 600; text-decoration: none; }
+.notice-count.has-unread { background: #a12626; color: #fff; }
+.section-head { display: flex; align-items: center; justify-content: space-between; }
+.notice .reservation-info { display: grid; gap: 2px; }
+.notice.unread { background: #f3faf6; }
+.notice-message { color: var(--text-sub); font-size: 13px; }
+.notice-time { color: var(--text-sub); font-size: 12px; }

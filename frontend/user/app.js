@@ -59,21 +59,67 @@ async function loadUsers() {
 
 async function refreshUser() {
   const requestedId = userId;
-  const [quota, reservations, waitings] = await Promise.all([
+  // 알림 서비스가 멈춰도 예약 화면은 그대로 쓸 수 있게 알림만 실패를 허용한다
+  const [quota, reservations, waitings, notices] = await Promise.all([
     fetchApi(`/api/reservations/quota?user_id=${requestedId}`),
     fetchApi(`/api/reservations?user_id=${requestedId}`),
     fetchApi(`/api/reservations/waiting-list?user_id=${requestedId}`),
+    fetchApi(`/api/notifications?user_id=${requestedId}`).catch(() => null),
   ]);
   if (requestedId !== userId) return; // 그 사이 사용자를 바꿨으면 버린다
   notifyAssigned(waitings);
   // 바뀐 게 없으면 다시 그리지 않는다 (누르려던 버튼이 사라지지 않게)
   const minute = Math.floor(Date.now() / 60000);
-  const snapshot = JSON.stringify([requestedId, minute, quota, reservations, waitings]);
+  const snapshot = JSON.stringify([requestedId, minute, quota, reservations, waitings, notices]);
   if (snapshot === lastRendered) return;
   lastRendered = snapshot;
   el('quota').textContent = `오늘 남은 예약 ${quota.remaining_reservations} / ${quota.max_daily_reservations}회`;
   renderReservations(reservations);
   renderWaitings(waitings);
+  renderNotices(notices);
+}
+
+/* ---- 알림 ---- */
+function renderNotices(notices) {
+  const list = el('notice-list');
+  const count = el('notice-count');
+  if (!notices) {
+    count.textContent = '알림';
+    el('read-all').hidden = true;
+    list.replaceChildren(createElement('li', 'reservation-item empty', '알림을 불러오지 못했어요. 잠시 후 다시 확인할게요.'));
+    return;
+  }
+  count.textContent = notices.unread_count > 0 ? `알림 ${notices.unread_count}` : '알림';
+  count.classList.toggle('has-unread', notices.unread_count > 0);
+  el('read-all').hidden = notices.unread_count === 0;
+  if (notices.notifications.length === 0) {
+    list.replaceChildren(createElement('li', 'reservation-item empty', '알림이 없어요.'));
+    return;
+  }
+  list.replaceChildren(...notices.notifications.map((notice) => {
+    const item = createElement('li', notice.is_read ? 'reservation-item notice' : 'reservation-item notice unread');
+    const body = createElement('div', 'reservation-info');
+    body.append(createElement('strong', '', notice.title), createElement('span', 'notice-message', notice.message));
+    item.append(body, createElement('span', 'notice-time', formatTime(notice.created_at)));
+    if (!notice.is_read) {
+      const button = createElement('button', 'button', '읽음');
+      button.type = 'button';
+      button.addEventListener('click', () => readNotices(`/api/notifications/${notice.notification_id}/read`, button));
+      item.appendChild(button);
+    }
+    return item;
+  }));
+}
+
+async function readNotices(path, button) {
+  button.disabled = true;
+  try {
+    await postApi(path, { user_id: userId });
+  } catch (error) {
+    showMessage(el('message'), error.message);
+    button.disabled = false;
+  }
+  await refreshUser().catch((error) => showMessage(el('message'), error.message));
 }
 
 function notifyAssigned(waitings) {
@@ -291,6 +337,7 @@ async function start() {
     previousWaitings = null;
     await refreshUser().catch((error) => showMessage(el('message'), error.message));
   });
+  el('read-all').addEventListener('click', () => readNotices('/api/notifications/read-all', el('read-all')));
   el('slot-close').addEventListener('click', () => el('slot-dialog').close());
   el('slot-confirm').addEventListener('click', confirmSlot);
   try {
