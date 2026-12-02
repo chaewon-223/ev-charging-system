@@ -49,7 +49,8 @@
 
 ## 현재 상태
 - 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 로그인·회원가입, 손님 화면 메뉴별 페이지(홈·예약하기·내 예약·알림), 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service), 예약·취소·대기·자동 배정 알림(notification-service)
-- 다음: Docker Desktop Kubernetes 배포 → 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
+- 다음: 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
+- Kubernetes 배포는 사용자가 나중에 직접 진행한다. 먼저 만들거나 제안하지 않는다.
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
 - 하루 예약 횟수(제안 2회), 취소·미방문 시 횟수 처리
