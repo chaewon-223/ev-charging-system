@@ -63,6 +63,7 @@ services:
       DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-ev-reservation-dev}
       CHARGER_SERVICE_URL: http://charger-service:8001
       NOTIFICATION_SERVICE_URL: http://notification-service:8003
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-1234}
       RESERVATION_SLOT_MINUTES: ${RESERVATION_SLOT_MINUTES:-30}
       MAX_DAILY_RESERVATIONS: ${MAX_DAILY_RESERVATIONS:-2}
     ports:

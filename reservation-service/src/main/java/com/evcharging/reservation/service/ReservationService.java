@@ -45,10 +45,6 @@ public class ReservationService {
         this.maxDaily = maxDaily;
     }
 
-    public List<UserResponse> getUsers() {
-        return users.findAllByOrderByUserIdAsc().stream().map(UserResponse::of).toList();
-    }
-
     public QuotaResponse getQuota(Integer userId) {
         requireUser(userId);
         int count = (int) reservations.countDaily(userId, slots.dayStart(), slots.dayEnd());

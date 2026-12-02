@@ -9,6 +9,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 속성은 다른 display 설정보다 항상 우선 */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: -apple-system, 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;

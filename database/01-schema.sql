@@ -43,10 +43,34 @@ CREATE TABLE IF NOT EXISTS chargers (
 USE reservation_db;
 
 CREATE TABLE IF NOT EXISTS users (
-    user_id    INT          NOT NULL AUTO_INCREMENT,
-    user_name  VARCHAR(100) NOT NULL,
-    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id)
+    user_id       INT          NOT NULL AUTO_INCREMENT,
+    user_name     VARCHAR(100) NOT NULL,
+    username      VARCHAR(30)  NULL,
+    password_hash VARCHAR(100) NULL,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uk_users_username (username)
+);
+
+-- 로그인 기능 이전에 만든 DB에는 아이디·비밀번호 칸을 추가한다 (이미 있으면 건너뜀)
+SET @has_login := (SELECT COUNT(*) FROM information_schema.columns
+                   WHERE table_schema = 'reservation_db' AND table_name = 'users' AND column_name = 'username');
+SET @sql := IF(@has_login = 0,
+    'ALTER TABLE users ADD COLUMN username VARCHAR(30) NULL AFTER user_name, ADD COLUMN password_hash VARCHAR(100) NULL AFTER username, ADD UNIQUE KEY uk_users_username (username)',
+    'SELECT 1');
+PREPARE add_login FROM @sql;
+EXECUTE add_login;
+DEALLOCATE PREPARE add_login;
+
+-- 로그인 세션. 쿠키에 든 토큰은 저장하지 않고 SHA-256 값만 저장한다.
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token_hash CHAR(64) NOT NULL,
+    user_id    INT      NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (token_hash),
+    KEY idx_sessions_expires (expires_at),
+    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
 
 -- reservation_status: CONFIRMED / CHECKED_IN / IN_PROGRESS / COMPLETED / CANCELLED / NO_SHOW

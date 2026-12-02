@@ -10,11 +10,20 @@ const STATUS_LABELS = {
 };
 
 // API 호출 공통 함수: {"success": true, "data": ...} 형식에서 data만 꺼낸다.
+// 실패하면 error.status(HTTP 코드)와 error.code(error_code)를 담아 던진다.
 async function fetchApi(path, options) {
   const response = await fetch(path, options);
-  const body = await response.json();
-  if (!response.ok || !body.success) {
-    throw new Error(body.message || '요청에 실패했어요.');
+  let body = null;
+  try {
+    body = await response.json();
+  } catch {
+    // 서비스가 꺼져 nginx가 HTML 오류 페이지를 준 경우
+  }
+  if (!response.ok || !body || !body.success) {
+    const error = new Error((body && body.message) || '서버에 연결할 수 없어요. 잠시 후 다시 시도하세요.');
+    error.status = response.status;
+    error.code = body && body.error_code;
+    throw error;
   }
   return body.data;
 }

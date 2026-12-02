@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>알림 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
+</head>
+<body>
+  <div id="top-bar"></div>
+
+  <main class="page-main">
+    <div class="section-head">
+      <h1 class="page-title">알림</h1>
+      <button id="read-all" type="button" class="button" hidden>모두 읽음</button>
+    </div>
+    <p id="message" class="message" role="status" hidden></p>
+    <ul id="notice-list" class="reservation-list"><li class="reservation-item empty">불러오는 중…</li></ul>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/assets/common.js"></script>
+  <script src="/user/shared.js"></script>
+  <script src="/user/notifications.js"></script>
+</body>
+</html>

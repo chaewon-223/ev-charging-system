@@ -16,19 +16,21 @@ public class WaitingController {
     }
 
     @GetMapping
-    public ApiResponse<List<WaitingResponse>> list(@RequestParam("user_id") Integer userId) {
+    public ApiResponse<List<WaitingResponse>> list(@RequestHeader(AuthController.USER_HEADER) Integer userId) {
         return ApiResponse.ok("대기 내역을 조회했습니다.", service.getUserWaitings(userId));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<WaitingResponse> register(@RequestBody ReservationRequest request) {
-        return ApiResponse.ok("대기 신청이 완료되었습니다.", service.register(request));
+    public ApiResponse<WaitingResponse> register(@RequestHeader(AuthController.USER_HEADER) Integer userId,
+                                                 @RequestBody ReservationRequest request) {
+        return ApiResponse.ok("대기 신청이 완료되었습니다.",
+                service.register(new ReservationRequest(userId, request.chargerId(), request.startTime())));
     }
 
     @PostMapping("/{waitingId}/cancel")
-    public ApiResponse<WaitingResponse> cancel(@PathVariable("waitingId") Integer waitingId,
-                                               @RequestBody CancelRequest request) {
-        return ApiResponse.ok("대기 신청을 취소했습니다.", service.cancel(waitingId, request.userId()));
+    public ApiResponse<WaitingResponse> cancel(@RequestHeader(AuthController.USER_HEADER) Integer userId,
+                                               @PathVariable("waitingId") Integer waitingId) {
+        return ApiResponse.ok("대기 신청을 취소했습니다.", service.cancel(waitingId, userId));
     }
 }

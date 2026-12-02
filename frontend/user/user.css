@@ -1,21 +1,71 @@
-.user-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; font-size: 14px; }
-.user-bar select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+/* 손님 화면 */
+.page-title { margin: 8px 0 4px; font-size: 22px; }
+.page-main h2 { font-size: 16px; margin: 24px 0 8px; }
+.page-main > .message { margin-top: 12px; }
 .quota { color: var(--accent); font-weight: 600; }
-.page-main h2 { font-size: 16px; margin: 20px 0 8px; }
+.empty { color: var(--text-sub); }
 
+/* 상단 메뉴 */
+.top-bar { background: var(--card); border-bottom: 1px solid var(--line); }
+.top-bar-inner { max-width: 720px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap;
+  align-items: center; gap: 8px 16px; }
+.brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+.main-nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.nav-link { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 8px;
+  color: var(--text); text-decoration: none; font-size: 14px; }
+.nav-link:hover { background: var(--bg); }
+.nav-link[aria-current="page"] { background: #e3f5ec; color: #12704b; font-weight: 600; }
+.nav-badge { min-width: 18px; padding: 0 6px; border-radius: 999px; background: #a12626; color: #fff;
+  font-size: 12px; line-height: 18px; text-align: center; }
+.account { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.account-name { color: var(--text-sub); }
+
+/* 버튼 */
 .button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); color: inherit; cursor: pointer; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.wide { width: 100%; padding: 10px; font-size: 15px; }
 .button:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* 홈 */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.summary-item { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.summary-item dt { color: var(--text-sub); font-size: 13px; }
+.summary-item dd { margin: 4px 0 0; font-size: 22px; font-weight: 600; }
+.next-box { margin-top: 12px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.next-box h2 { margin: 0 0 4px; font-size: 13px; color: var(--text-sub); font-weight: 400; }
+.next-box p { margin: 0; }
+.next-text { font-weight: 600; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+.menu-card { display: grid; gap: 6px; padding: 20px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; color: inherit; text-decoration: none; }
+.menu-card:hover, .menu-card:focus-visible { border-color: var(--accent); }
+.menu-card.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.menu-card.primary .menu-desc { color: #e3f5ec; }
+.menu-title { font-size: 17px; font-weight: 600; }
+.menu-desc { color: var(--text-sub); font-size: 13px; }
+
+/* 목록 */
 .reservation-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .reservation-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 16px;
   border-bottom: 1px solid var(--line); font-size: 14px; }
 .reservation-item:last-child { border-bottom: 0; }
 .reservation-info { flex: 1; min-width: 180px; }
-.empty { color: var(--text-sub); }
-.status-confirmed { background: #e3f5ec; color: #12704b; }
+.status-confirmed, .status-assigned { background: #e3f5ec; color: #12704b; }
+.status-waiting { background: #fdf2d8; color: #8a6100; }
+.status-no_show { background: #fde8e8; color: #a12626; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
+/* 알림 */
+.notice .reservation-info { display: grid; gap: 2px; }
+.notice.unread { background: #f3faf6; }
+.notice-message { color: var(--text-sub); font-size: 13px; }
+.notice-time { color: var(--text-sub); font-size: 12px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, calc(100% - 32px));
+  padding: 12px 16px; border-radius: 12px; background: #1f2933; color: #fff; font-size: 14px;
+  box-shadow: 0 8px 24px rgb(31 41 51 / 25%); z-index: 10; }
+
+/* 시간 선택 */
 .slot-dialog { width: min(480px, calc(100% - 32px)); border: 0; border-radius: 12px; padding: 20px; color: var(--text); }
 .slot-dialog::backdrop { background: rgb(31 41 51 / 45%); }
 .slot-dialog h2 { margin: 0 0 4px; font-size: 18px; }
@@ -24,16 +74,23 @@
 .slot { display: grid; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); color: inherit; cursor: pointer; }
 .slot small { color: var(--text-sub); }
+.slot.reserved { background: #fff4e5; }
 .slot:disabled { background: #eef1f4; color: var(--text-sub); cursor: not-allowed; }
 .slot[aria-pressed="true"] { border-color: var(--accent); background: #e3f5ec; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.slot.reserved { background: #fff4e5; }
-.status-waiting { background: #fdf2d8; color: #8a6100; }
-.status-assigned { background: #e3f5ec; color: #12704b; }
-.notice-count { padding: 4px 10px; border-radius: 999px; background: #eef1f4; color: var(--text-sub); font-weight: 600; text-decoration: none; }
-.notice-count.has-unread { background: #a12626; color: #fff; }
-.section-head { display: flex; align-items: center; justify-content: space-between; }
-.notice .reservation-info { display: grid; gap: 2px; }
-.notice.unread { background: #f3faf6; }
-.notice-message { color: var(--text-sub); font-size: 13px; }
-.notice-time { color: var(--text-sub); font-size: 12px; }
+.charger-item .button { margin-left: 4px; }
+
+/* 로그인 */
+.login-page { display: grid; place-items: center; min-height: 100vh; padding: 16px; }
+.login-card { width: min(400px, 100%); padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.login-card h1 { margin: 0 0 4px; font-size: 22px; color: var(--accent); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 20px 0 16px; border-bottom: 1px solid var(--line); }
+.tab { font: inherit; padding: 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-sub); cursor: pointer; }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 4px; font-size: 14px; }
+.form small { color: var(--text-sub); font-size: 12px; }
+.form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.login-card .message { margin-top: 12px; }
+.demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }

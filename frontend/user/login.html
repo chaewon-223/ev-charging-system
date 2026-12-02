@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <h1>EV 충전 예약</h1>
+    <p class="page-subtitle">로그인하면 예약·대기·이용 기록이 내 계정에 남아요.</p>
+
+    <div class="tabs" role="tablist">
+      <button id="tab-login" class="tab" type="button" role="tab" aria-selected="true" aria-controls="login-form">로그인</button>
+      <button id="tab-signup" class="tab" type="button" role="tab" aria-selected="false" aria-controls="signup-form">회원가입</button>
+    </div>
+
+    <form id="login-form" class="form" role="tabpanel" aria-labelledby="tab-login">
+      <label>아이디 <input name="username" autocomplete="username" required></label>
+      <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button primary wide" type="submit">로그인</button>
+    </form>
+
+    <form id="signup-form" class="form" role="tabpanel" aria-labelledby="tab-signup" hidden>
+      <label>이름 <input name="user_name" maxlength="20" autocomplete="name" required></label>
+      <label>아이디 <small>영어 소문자·숫자 4~20자</small>
+        <input name="username" pattern="[a-z0-9]{4,20}" maxlength="20" autocomplete="username" required></label>
+      <label>비밀번호 <small>4자 이상</small>
+        <input name="password" type="password" minlength="4" maxlength="64" autocomplete="new-password" required></label>
+      <button class="button primary wide" type="submit">가입하고 시작하기</button>
+    </form>
+
+    <p id="message" class="message" role="alert" hidden></p>
+    <p class="demo-hint">시연용 계정: <b>usera</b> · <b>userb</b> · <b>userc</b> / 비밀번호 <b>1234</b></p>
+  </main>
+
+  <script src="/assets/common.js"></script>
+  <script src="/user/login.js"></script>
+</body>
+</html>

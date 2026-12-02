@@ -44,8 +44,11 @@ AS new ON DUPLICATE KEY UPDATE
 
 USE reservation_db;
 
-INSERT INTO users (user_id, user_name) VALUES
-    (1, '사용자 A'),
-    (2, '사용자 B'),
-    (3, '사용자 C')
-AS new ON DUPLICATE KEY UPDATE user_name = new.user_name;
+-- 시연용 계정. 비밀번호는 reservation-service가 처음 실행될 때 DEMO_PASSWORD(기본 1234)로 넣는다.
+INSERT INTO users (user_id, user_name, username) VALUES
+    (1, '사용자 A', 'usera'),
+    (2, '사용자 B', 'userb'),
+    (3, '사용자 C', 'userc')
+AS new ON DUPLICATE KEY UPDATE
+    user_name = new.user_name,
+    username = COALESCE(users.username, new.username);

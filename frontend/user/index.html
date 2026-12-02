@@ -3,60 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>전기차 충전기 예약 시스템</title>
+  <title>홈 | 전기차 충전기 예약</title>
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/user/user.css">
 </head>
 <body>
-  <header class="page-header">
-    <h1>전기차 충전기 예약</h1>
-    <div class="user-bar">
-      <label>사용자 <select id="user-select"></select></label>
-      <span id="today"></span>
-      <span id="quota" class="quota"></span>
-      <a id="notice-count" class="notice-count" href="#notifications">알림</a>
-    </div>
-  </header>
+  <div id="top-bar"></div>
 
   <main class="page-main">
+    <h1 id="greeting" class="page-title">안녕하세요</h1>
+    <p id="today" class="page-subtitle"></p>
     <p id="message" class="message" role="status" hidden></p>
 
-    <section id="notifications">
-      <div class="section-head">
-        <h2>알림</h2>
-        <button id="read-all" type="button" class="button" hidden>모두 읽음</button>
-      </div>
-      <ul id="notice-list" class="reservation-list"></ul>
+    <dl class="summary">
+      <div class="summary-item"><dt>오늘 남은 예약</dt><dd id="sum-quota">-</dd></div>
+      <div class="summary-item"><dt>대기 중</dt><dd id="sum-waiting">-</dd></div>
+      <div class="summary-item"><dt>안 읽은 알림</dt><dd id="sum-notices">-</dd></div>
+    </dl>
+
+    <section class="next-box">
+      <h2>다음 예약</h2>
+      <p id="next-reservation" class="empty">불러오는 중…</p>
     </section>
 
-    <section>
-      <h2>내 예약</h2>
-      <ul id="my-reservations" class="reservation-list"></ul>
-    </section>
-
-    <section>
-      <h2>내 대기</h2>
-      <ul id="my-waitings" class="reservation-list"></ul>
-    </section>
-
-    <section>
-      <h2>충전소</h2>
-      <ul id="station-list" class="station-list"></ul>
-    </section>
+    <nav class="menu-grid" aria-label="바로가기">
+      <a class="menu-card primary" href="/user/stations.html">
+        <span class="menu-title">충전기 예약하기</span>
+        <span class="menu-desc">충전소를 골라 오늘 시간을 예약하거나 대기해요.</span>
+      </a>
+      <a class="menu-card" href="/user/my.html">
+        <span class="menu-title">내 예약 · 대기</span>
+        <span class="menu-desc">예약과 대기 순번을 확인하고 취소해요.</span>
+      </a>
+      <a class="menu-card" href="/user/notifications.html">
+        <span class="menu-title">알림</span>
+        <span class="menu-desc">예약 완료, 자동 배정 같은 소식을 봐요.</span>
+      </a>
+    </nav>
   </main>
 
-  <dialog id="slot-dialog" class="slot-dialog">
-    <h2 id="slot-title"></h2>
-    <p class="page-subtitle">시간을 고르세요. 이미 예약된 시간은 대기 신청할 수 있어요.</p>
-    <div id="slot-list" class="slot-list"></div>
-    <p id="slot-message" class="message" role="alert" hidden></p>
-    <div class="dialog-actions">
-      <button id="slot-close" type="button" class="button">닫기</button>
-      <button id="slot-confirm" type="button" class="button primary" disabled>예약하기</button>
-    </div>
-  </dialog>
-
+  <div id="toast" class="toast" role="status" hidden></div>
   <script src="/assets/common.js"></script>
-  <script src="/user/app.js"></script>
+  <script src="/user/shared.js"></script>
+  <script src="/user/home.js"></script>
 </body>
 </html>

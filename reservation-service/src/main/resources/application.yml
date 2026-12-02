@@ -22,5 +22,8 @@ spring:
 app:
   charger-service-url: ${CHARGER_SERVICE_URL:http://localhost:8001}
   notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8003}
+  # 시연용 계정(usera·userb·userc) 비밀번호. 비우면 넣지 않는다.
+  demo-password: ${DEMO_PASSWORD:1234}
+  session-hours: ${SESSION_HOURS:12}
   slot-minutes: ${RESERVATION_SLOT_MINUTES:30}
   max-daily-reservations: ${MAX_DAILY_RESERVATIONS:2}

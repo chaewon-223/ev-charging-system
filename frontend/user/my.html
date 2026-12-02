@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 예약 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
+</head>
+<body>
+  <div id="top-bar"></div>
+
+  <main class="page-main">
+    <h1 class="page-title">내 예약 · 대기</h1>
+    <p id="message" class="message" role="status" hidden></p>
+
+    <section>
+      <h2>예약</h2>
+      <ul id="my-reservations" class="reservation-list"><li class="reservation-item empty">불러오는 중…</li></ul>
+    </section>
+
+    <section>
+      <h2>대기</h2>
+      <ul id="my-waitings" class="reservation-list"><li class="reservation-item empty">불러오는 중…</li></ul>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/assets/common.js"></script>
+  <script src="/user/shared.js"></script>
+  <script src="/user/my.js"></script>
+</body>
+</html>

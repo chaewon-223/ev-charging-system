@@ -27,7 +27,9 @@
 - 화면 분리: 손님 8088(`frontend`), 관리자 8089(`admin-frontend`, 127.0.0.1 전용). 손님 화면에 관리자 링크·파일·`/api/admin` 경로를 넣지 않는다. 관리자 API는 `/api/admin/...`으로 만들고 `nginx.admin.conf`에만 연결한다.
 - Kubernetes에서도 관리자 화면과 백엔드 서비스는 ClusterIP로 두고 손님 화면만 외부에 공개한다.
 - 예약은 오늘 것만 받는다. 날짜 선택 없이 서버가 한국 시간의 오늘로 정하고 손님은 시간만 고른다(특정 날짜로 고정하지 않음). 지난 시간은 예약할 수 없고, DB에는 날짜와 시간을 함께 저장한다.
-- 로그인 없음(사용자 ID 선택), 충전은 시뮬레이션, 과태료는 안내만
+- 로그인 있음(아이디·비밀번호, 세션 쿠키 `EV_SESSION`). 패널티(미방문·차량 미이동)가 사람 기준으로 쌓여야 하기 때문. 충전은 시뮬레이션, 과태료는 안내만
+- 로그인 확인은 손님 nginx의 `auth_request`가 reservation-service `/api/auth/verify`로 하고, 서비스에는 `X-User-Id` 헤더만 넘긴다. 사용자별 API는 이 헤더로만 사용자를 정하고 요청 본문·쿼리의 user_id는 받지 않는다.
+- 시연용 계정 usera·userb·userc(비밀번호 `DEMO_PASSWORD`, 기본 1234)는 예전 사용자 A·B·C(user_id 1~3)와 같다.
 
 ## 코드 규칙
 - `charger-service`의 패키지 구조(controller, service, repository, domain, dto, exception)를 따른다.
@@ -46,7 +48,7 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 사용자 선택과 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service), 예약·취소·대기·자동 배정 알림(notification-service)
+- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 로그인·회원가입, 손님 화면 메뉴별 페이지(홈·예약하기·내 예약·알림), 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service), 예약·취소·대기·자동 배정 알림(notification-service)
 - 다음: Docker Desktop Kubernetes 배포 → 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
