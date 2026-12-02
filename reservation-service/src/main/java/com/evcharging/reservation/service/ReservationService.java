@@ -13,6 +13,7 @@ import com.evcharging.reservation.repository.WaitingRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -115,14 +116,29 @@ public class ReservationService {
     }
 
     public ReservationResponse cancel(Integer reservationId, Integer userId) {
+        return cancel(reservationId, r -> r.getUserId().equals(userId), false);
+    }
+
+    /** 관리자 취소: 시작 전이든 방문 확인 후든, 충전을 시작하기 전이면 취소할 수 있다. */
+    public ReservationResponse cancelByAdmin(Integer reservationId) {
+        return cancel(reservationId, r -> true, true);
+    }
+
+    private ReservationResponse cancel(Integer reservationId, Predicate<Reservation> visible, boolean byAdmin) {
         Cancelled result = tx.run(() -> {
             Reservation r = reservations.findByIdForUpdate(reservationId)
-                    .filter(found -> found.getUserId().equals(userId))
+                    .filter(visible)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RESERVATION_NOT_FOUND",
                             "예약을 찾을 수 없습니다."));
-            if (r.getReservationStatus() != ReservationStatus.CONFIRMED || !r.getStartTime().isAfter(slots.now())) {
-                throw new ApiException(HttpStatus.CONFLICT, "INVALID_RESERVATION_STATUS",
-                        "시작 전인 확정 예약만 취소할 수 있습니다.");
+            ReservationStatus status = r.getReservationStatus();
+            boolean allowed = byAdmin
+                    ? (status == ReservationStatus.CONFIRMED || status == ReservationStatus.CHECKED_IN)
+                      && r.getEndTime().isAfter(slots.now())
+                    : status == ReservationStatus.CONFIRMED && r.getStartTime().isAfter(slots.now());
+            if (!allowed) {
+                throw new ApiException(HttpStatus.CONFLICT, "INVALID_RESERVATION_STATUS", byAdmin
+                        ? "충전을 시작하기 전인 예약만 취소할 수 있습니다."
+                        : "시작 전인 확정 예약만 취소할 수 있습니다.");
             }
             r.cancel(slots.now());
             reservations.saveAndFlush(r);
@@ -131,7 +147,11 @@ public class ReservationService {
                     waitingService.assignNext(r.getChargerId(), r.getStartTime(), r.getEndTime());
             return new Cancelled(ReservationResponse.of(r), assigned);
         });
-        notifier.reservationCancelled(result.reservation());
+        if (byAdmin) {
+            notifier.reservationCancelledByAdmin(result.reservation());
+        } else {
+            notifier.reservationCancelled(result.reservation());
+        }
         result.assigned().ifPresent(notifier::waitingAssigned);
         return result.reservation();
     }

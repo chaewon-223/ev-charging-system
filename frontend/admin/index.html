@@ -8,21 +8,78 @@
   <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body class="admin-page">
-  <nav class="top-nav"><span class="role-tag">관리자</span></nav>
-  <header class="page-header">
-    <h1>충전기 현황</h1>
-    <p class="page-subtitle">전체 충전소의 충전기 상태예요.</p>
-  </header>
-  <main class="page-main">
-    <p id="message" class="message" hidden></p>
-    <dl id="summary" class="summary"></dl>
-    <div id="table-wrap" class="table-wrap" hidden>
-      <table class="admin-table">
-        <thead><tr><th>번호</th><th>충전소</th><th>충전기</th><th>유형</th><th>상태</th></tr></thead>
-        <tbody id="charger-rows"></tbody>
-      </table>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <span class="brand">EV 충전 관리자</span>
+      <nav class="main-nav" aria-label="관리 메뉴">
+        <a class="nav-link" href="#chargers">충전기</a>
+        <a class="nav-link" href="#reservations">예약·대기</a>
+        <a class="nav-link" href="#sessions">충전 현황</a>
+        <a class="nav-link" href="#penalties">패널티</a>
+      </nav>
+      <div class="account"><span id="admin-name" class="account-name"></span>
+        <button id="logout" class="button" type="button">로그아웃</button></div>
     </div>
+  </header>
+
+  <main class="page-main">
+    <h1 class="page-title">오늘 현황</h1>
+    <p id="message" class="message" role="status" hidden></p>
+    <dl id="summary" class="summary"></dl>
+
+    <section id="chargers">
+      <h2>충전기</h2>
+      <p class="section-desc">점검 중으로 바꾸면 손님이 그 충전기를 예약하거나 충전을 시작할 수 없어요.</p>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>번호</th><th>충전소</th><th>충전기</th><th>유형</th><th>상태</th><th>관리</th></tr></thead>
+        <tbody id="charger-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="reservations">
+      <h2>오늘 예약</h2>
+      <p class="section-desc">관리자가 취소하면 대기 1순위에게 자동 배정되고 손님에게 알림이 가요.</p>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>시간</th><th>충전기</th><th>회원</th><th>상태</th><th>관리</th></tr></thead>
+        <tbody id="reservation-rows"></tbody>
+      </table></div>
+
+      <h2>오늘 대기</h2>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>시간</th><th>충전기</th><th>회원</th><th>상태</th></tr></thead>
+        <tbody id="waiting-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="sessions">
+      <h2>충전 현황</h2>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>충전기</th><th>회원</th><th>배터리</th><th>상태</th><th>시작</th><th>완료</th><th>차량 이동</th></tr></thead>
+        <tbody id="session-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="penalties">
+      <h2>회원별 패널티</h2>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>회원</th><th>아이디</th><th>미방문</th><th>차량 미이동 경고</th></tr></thead>
+        <tbody id="penalty-rows"></tbody>
+      </table></div>
+
+      <h2>미방문 기록</h2>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>예약 시간</th><th>충전기</th><th>회원</th></tr></thead>
+        <tbody id="noshow-rows"></tbody>
+      </table></div>
+
+      <h2>차량 미이동 경고</h2>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>발생 시각</th><th>충전기</th><th>회원</th><th>내용</th></tr></thead>
+        <tbody id="warning-rows"></tbody>
+      </table></div>
+    </section>
   </main>
+
   <script src="/assets/common.js"></script>
   <script src="/admin/app.js"></script>
 </body>

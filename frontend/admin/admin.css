@@ -1,14 +1,57 @@
-/* 관리자 */
+/* 관리자 화면 */
 .admin-page { --accent: #1b4f9c; }
-.admin-page .top-nav, .admin-page .page-header, .admin-page .page-main { max-width: 960px; }
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0 0 16px; }
-.summary-item { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.page-main { max-width: 1080px; }
+.page-title { margin: 16px 0 12px; font-size: 22px; }
+.page-main h2 { margin: 28px 0 4px; font-size: 17px; }
+.section-desc { margin: 0 0 8px; color: var(--text-sub); font-size: 13px; }
+.empty { color: var(--text-sub); }
+section { scroll-margin-top: 70px; }
+
+/* 상단 */
+.top-bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.top-bar-inner { max-width: 1080px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.brand { font-weight: 700; color: var(--accent); }
+.main-nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.nav-link { padding: 6px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; }
+.nav-link:hover { background: var(--bg); }
+.account { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.account-name { color: var(--text-sub); }
+
+/* 버튼 */
+.button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: inherit; cursor: pointer; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.danger { background: #a12626; border-color: #a12626; color: #fff; }
+.button.wide { width: 100%; padding: 10px; font-size: 15px; }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* 요약 */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0 0 8px; }
+.summary-item { padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .summary-item dt { color: var(--text-sub); font-size: 13px; }
 .summary-item dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; }
+
+/* 표 */
 .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
-.admin-table th, .admin-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+.admin-table th, .admin-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
 .admin-table tbody tr:last-child td { border-bottom: 0; }
 .admin-table th { color: var(--text-sub); font-weight: 600; }
-.top-nav { margin: 0 auto; padding: 16px 16px 0; font-size: 14px; }
-.role-tag { font-weight: 600; }
+
+/* 상태 */
+.status-confirmed, .status-assigned { background: #e3f5ec; color: #12704b; }
+.status-checked_in, .status-in_progress, .status-charging { background: #e5effc; color: #1b4f9c; }
+.status-waiting, .status-completed { background: #fdf2d8; color: #8a6100; }
+.status-no_show, .status-overstayed { background: #fde8e8; color: #a12626; }
+.status-finished, .status-cancelled, .status-expired { background: #eef1f4; color: var(--text-sub); }
+
+/* 로그인 */
+.login-page { display: grid; place-items: center; min-height: 100vh; padding: 16px; }
+.login-card { width: min(400px, 100%); padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.login-card h1 { margin: 0 0 4px; font-size: 22px; color: var(--accent); }
+.form { display: grid; gap: 12px; margin-top: 20px; }
+.form label { display: grid; gap: 4px; font-size: 14px; }
+.form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.login-card .message { margin-top: 12px; }
+.demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }

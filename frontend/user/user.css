@@ -96,7 +96,26 @@
 .login-card .message { margin-top: 12px; }
 .demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }
 
-/* 확인창 */
-.confirm-dialog { width: min(360px, calc(100% - 32px)); border: 0; border-radius: 12px; padding: 20px; color: var(--text); }
-.confirm-dialog::backdrop { background: rgb(31 41 51 / 45%); }
-.confirm-text { margin: 0 0 16px; font-size: 15px; }
+/* 충전 */
+.charging-card { margin-top: 16px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.charge-view { display: grid; gap: 12px; justify-items: start; }
+.charge-view > .button.wide { justify-self: stretch; }
+.charge-title { margin: 0; font-size: 17px; font-weight: 600; }
+.charge-note { margin: 0; color: var(--text-sub); font-size: 14px; }
+.battery-big { margin: 4px 0 0; font-size: 44px; font-weight: 700; color: var(--accent); }
+.progress { justify-self: stretch; height: 14px; background: #eef1f4; border-radius: 999px; overflow: hidden; }
+.progress-fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.6s ease; }
+.charge-info { justify-self: stretch; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 0; }
+.charge-info dt { color: var(--text-sub); font-size: 12px; }
+.charge-info dd { margin: 2px 0 0; font-weight: 600; }
+.warn-box { justify-self: stretch; margin: 0; padding: 12px 14px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 14px; }
+.warn-box.danger { background: #fde8e8; color: #a12626; font-weight: 600; }
+.level-label { justify-self: stretch; display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 8px; font-size: 14px; }
+.level-label input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.status-charging, .status-checked_in, .status-in_progress { background: #e5effc; color: #1b4f9c; }
+.status-completed { background: #fdf2d8; color: #8a6100; }
+.status-overstayed { background: #fde8e8; color: #a12626; }
+.status-finished { background: #eef1f4; color: var(--text-sub); }
+.penalty dd { font-size: 16px; }
+.next-box .button { margin-top: 10px; }
+a.button { display: inline-block; text-decoration: none; }

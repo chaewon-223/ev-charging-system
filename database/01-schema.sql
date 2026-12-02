@@ -37,6 +37,45 @@ CREATE TABLE IF NOT EXISTS chargers (
         FOREIGN KEY (station_id) REFERENCES stations (station_id)
 );
 
+-- 충전 이용 기록 (충전 시뮬레이션). 예약 하나에 충전은 한 번.
+-- charging_status: CHARGING / COMPLETED / OVERSTAYED / FINISHED
+CREATE TABLE IF NOT EXISTS charging_sessions (
+    session_id              INT         NOT NULL AUTO_INCREMENT,
+    reservation_id          INT         NOT NULL,
+    charger_id              INT         NOT NULL,
+    user_id                 INT         NOT NULL,
+    initial_battery_level   INT         NOT NULL,
+    battery_level           INT         NOT NULL,
+    charging_status         VARCHAR(30) NOT NULL,
+    charging_started_at     DATETIME    NOT NULL,
+    charging_completed_at   DATETIME    NULL,
+    estimated_completion_at DATETIME    NOT NULL,
+    reservation_end_at      DATETIME    NOT NULL,
+    vehicle_moved_at        DATETIME    NULL,
+    created_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (session_id),
+    UNIQUE KEY uk_sessions_reservation (reservation_id),
+    KEY idx_sessions_charger (charger_id, charging_status),
+    KEY idx_sessions_user (user_id, session_id),
+    CONSTRAINT fk_sessions_charger FOREIGN KEY (charger_id) REFERENCES chargers (charger_id)
+);
+
+-- 차량 미이동 경고 (패널티 기록). 충전 한 번에 경고는 하나.
+CREATE TABLE IF NOT EXISTS vehicle_warnings (
+    warning_id INT          NOT NULL AUTO_INCREMENT,
+    session_id INT          NOT NULL,
+    user_id    INT          NOT NULL,
+    charger_id INT          NOT NULL,
+    message    VARCHAR(255) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (warning_id),
+    UNIQUE KEY uk_warnings_session (session_id),
+    KEY idx_warnings_user (user_id),
+    CONSTRAINT fk_warnings_session FOREIGN KEY (session_id) REFERENCES charging_sessions (session_id),
+    CONSTRAINT fk_warnings_charger FOREIGN KEY (charger_id) REFERENCES chargers (charger_id)
+);
+
 -- ---------------------------------------------------------------
 -- reservation_db (reservation-service 전용, 시간은 모두 UTC)
 -- ---------------------------------------------------------------
@@ -102,6 +141,15 @@ CREATE TABLE IF NOT EXISTS reservation_slots (
     UNIQUE KEY uk_slots_user_time (user_id, start_time),
     CONSTRAINT fk_slots_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (reservation_id),
     CONSTRAINT fk_slots_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+);
+
+-- 관리자 로그인 세션 (관리자 계정은 환경변수 ADMIN_USERNAME / ADMIN_PASSWORD)
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token_hash CHAR(64)    NOT NULL,
+    admin_name VARCHAR(30) NOT NULL,
+    expires_at DATETIME    NOT NULL,
+    created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (token_hash)
 );
 
 -- waiting_status: WAITING / ASSIGNED / CANCELLED / EXPIRED

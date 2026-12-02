@@ -15,6 +15,11 @@ import org.springframework.data.repository.query.Param;
 public interface WaitingRepository extends JpaRepository<Waiting, Integer> {
     List<Waiting> findByUserIdOrderByWaitingIdDesc(Integer userId);
 
+    List<Waiting> findByStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeAscWaitingIdAsc(
+            Instant from, Instant to);
+
+    long countByWaitingStatus(WaitingStatus status);
+
     List<Waiting> findByChargerIdAndWaitingStatusAndStartTimeGreaterThanEqual(
             Integer chargerId, WaitingStatus status, Instant from);
 

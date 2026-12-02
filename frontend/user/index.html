@@ -19,11 +19,13 @@
       <div class="summary-item"><dt>오늘 남은 예약</dt><dd id="sum-quota">-</dd></div>
       <div class="summary-item"><dt>대기 중</dt><dd id="sum-waiting">-</dd></div>
       <div class="summary-item"><dt>안 읽은 알림</dt><dd id="sum-notices">-</dd></div>
+      <div class="summary-item penalty"><dt>패널티 누적</dt><dd id="sum-penalty">-</dd></div>
     </dl>
 
     <section class="next-box">
       <h2>다음 예약</h2>
       <p id="next-reservation" class="empty">불러오는 중…</p>
+      <a id="next-go" class="button primary" href="/user/charging.html" hidden>방문 확인 · 충전하러 가기</a>
     </section>
 
     <nav class="menu-grid" aria-label="바로가기">
@@ -31,9 +33,13 @@
         <span class="menu-title">충전기 예약하기</span>
         <span class="menu-desc">충전소를 골라 오늘 시간을 예약하거나 대기해요.</span>
       </a>
+      <a class="menu-card" href="/user/charging.html">
+        <span class="menu-title">충전</span>
+        <span class="menu-desc">방문 확인, 충전 진행률, 차량 이동 완료를 해요.</span>
+      </a>
       <a class="menu-card" href="/user/my.html">
         <span class="menu-title">내 예약 · 대기</span>
-        <span class="menu-desc">예약과 대기 순번을 확인하고 취소해요.</span>
+        <span class="menu-desc">예약·대기를 취소하고 이용 기록을 봐요.</span>
       </a>
       <a class="menu-card" href="/user/notifications.html">
         <span class="menu-title">알림</span>

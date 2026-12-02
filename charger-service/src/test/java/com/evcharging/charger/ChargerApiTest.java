@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.evcharging.charger.controller.ChargerController;
+import com.evcharging.charger.controller.StationController;
 import com.evcharging.charger.domain.Charger;
 import com.evcharging.charger.domain.ChargerStatus;
 import com.evcharging.charger.domain.Station;
@@ -20,7 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest
+@WebMvcTest(controllers = {StationController.class, ChargerController.class})
 @Import(ChargerQueryService.class)
 class ChargerApiTest {
     @Autowired MockMvc mvc;

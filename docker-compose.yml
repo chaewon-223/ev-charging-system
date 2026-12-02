@@ -44,6 +44,10 @@ services:
       DB_NAME: charger_db
       DB_USER: charger_user
       DB_PASSWORD: ${CHARGER_DB_PASSWORD:-ev-charger-dev}
+      RESERVATION_SERVICE_URL: http://reservation-service:8002
+      NOTIFICATION_SERVICE_URL: http://notification-service:8003
+      FULL_CHARGE_SECONDS: ${FULL_CHARGE_SECONDS:-1800}
+      MOVE_GRACE_SECONDS: ${MOVE_GRACE_SECONDS:-600}
     ports:
       # 개발 확인용: 내 PC에서만 접속 (손님이 API에 직접 접근하지 못하게)
       - "127.0.0.1:8001:8001"
@@ -64,6 +68,10 @@ services:
       CHARGER_SERVICE_URL: http://charger-service:8001
       NOTIFICATION_SERVICE_URL: http://notification-service:8003
       DEMO_PASSWORD: ${DEMO_PASSWORD:-1234}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+      NO_SHOW_GRACE_SECONDS: ${NO_SHOW_GRACE_SECONDS:-300}
+      CHECK_IN_EARLY_SECONDS: ${CHECK_IN_EARLY_SECONDS:-600}
       RESERVATION_SLOT_MINUTES: ${RESERVATION_SLOT_MINUTES:-30}
       MAX_DAILY_RESERVATIONS: ${MAX_DAILY_RESERVATIONS:-2}
     ports:
@@ -120,6 +128,7 @@ services:
       - ./frontend/assets:/usr/share/nginx/html/assets:ro
     depends_on:
       - charger-service
+      - reservation-service
 
 volumes:
   mysql_data:

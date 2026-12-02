@@ -34,6 +34,14 @@ public class Charger {
         this.chargerStatus = chargerStatus;
     }
 
+    public void changeStatus(ChargerStatus status) {
+        this.chargerStatus = status;
+    }
+
+    public boolean isFast() {
+        return "FAST".equals(chargerType);
+    }
+
     public Integer getChargerId() { return chargerId; }
     public Integer getStationId() { return stationId; }
     public String getChargerName() { return chargerName; }

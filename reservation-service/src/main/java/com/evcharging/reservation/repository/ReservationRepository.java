@@ -16,6 +16,30 @@ import org.springframework.data.repository.query.Param;
 public interface ReservationRepository extends JpaRepository<Reservation, Integer> {
     List<Reservation> findByUserIdOrderByReservationIdDesc(Integer userId);
 
+    @Query("select r.reservationId from Reservation r where r.reservationStatus = :status and r.startTime <= :before")
+    List<Integer> findIdsStartedBefore(@Param("status") ReservationStatus status, @Param("before") Instant before);
+
+    @Query("select r.reservationId from Reservation r where r.reservationStatus = :status and r.endTime <= :before")
+    List<Integer> findIdsEndedBefore(@Param("status") ReservationStatus status, @Param("before") Instant before);
+
+    /** 지금 이용 중이거나 아직 끝나지 않은 내 예약 (가까운 순) */
+    @Query("""
+            select r from Reservation r
+            where r.userId = :userId and r.reservationStatus in :statuses and r.endTime > :now
+            order by r.startTime
+            """)
+    List<Reservation> findOpen(@Param("userId") Integer userId,
+                               @Param("statuses") Collection<ReservationStatus> statuses, @Param("now") Instant now);
+
+    List<Reservation> findByStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeAscChargerIdAsc(
+            Instant from, Instant to);
+
+    List<Reservation> findTop50ByReservationStatusOrderByStartTimeDesc(ReservationStatus status);
+
+    /** 사용자별 미방문 횟수 (패널티) */
+    @Query("select r.userId, count(r) from Reservation r where r.reservationStatus = :status group by r.userId")
+    List<Object[]> countByUser(@Param("status") ReservationStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Reservation r where r.reservationId = :id")
     Optional<Reservation> findByIdForUpdate(@Param("id") Integer id);

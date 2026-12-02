@@ -1,0 +1,42 @@
+package com.evcharging.charger.dto;
+
+import com.evcharging.charger.domain.ChargingSession;
+import com.evcharging.charger.domain.ChargingStatus;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+
+/** battery_level 은 지금 배터리, charging_progress 는 시작 배터리부터 100%까지의 진행률 */
+public record ChargingSessionResponse(
+        Integer sessionId,
+        Integer reservationId,
+        Integer chargerId,
+        String chargerName,
+        Integer userId,
+        Integer initialBatteryLevel,
+        Integer batteryLevel,
+        Integer chargingProgress,
+        ChargingStatus chargingStatus,
+        OffsetDateTime chargingStartedAt,
+        OffsetDateTime estimatedCompletionAt,
+        OffsetDateTime chargingCompletedAt,
+        OffsetDateTime moveDeadlineAt,
+        OffsetDateTime vehicleMovedAt,
+        boolean hasWarning) {
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
+    public static ChargingSessionResponse of(ChargingSession s, String chargerName, Instant now,
+                                             Duration moveGrace, boolean hasWarning) {
+        return new ChargingSessionResponse(s.getSessionId(), s.getReservationId(), s.getChargerId(), chargerName,
+                s.getUserId(), s.getInitialBatteryLevel(), s.levelAt(now), s.progressAt(now), s.getChargingStatus(),
+                kst(s.getStartedAt()), kst(s.getEstimatedCompletionAt()), kst(s.getCompletedAt()),
+                s.getCompletedAt() == null ? null : kst(s.getCompletedAt().plus(moveGrace)),
+                kst(s.getMovedAt()), hasWarning);
+    }
+
+    private static OffsetDateTime kst(Instant t) {
+        return t == null ? null : t.atZone(KST).toOffsetDateTime();
+    }
+}

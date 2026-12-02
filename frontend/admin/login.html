@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 로그인 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="admin-page login-page">
+  <main class="login-card">
+    <h1>관리자 로그인</h1>
+    <p class="page-subtitle">충전기·예약·패널티를 관리해요.</p>
+    <form id="login-form" class="form">
+      <label>관리자 아이디 <input name="username" autocomplete="username" required></label>
+      <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button primary wide" type="submit">로그인</button>
+    </form>
+    <p id="message" class="message" role="alert" hidden></p>
+    <p class="demo-hint">개발용 기본 계정: <b>admin</b> / <b>admin1234</b></p>
+  </main>
+  <script src="/assets/common.js"></script>
+  <script>
+    const form = document.getElementById('login-form');
+    const message = document.getElementById('message');
+    fetchApi('/api/admin/auth/me').then(() => location.replace('/admin/')).catch(() => form.username.focus());
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      message.hidden = true;
+      try {
+        await fetchApi('/api/admin/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        location.replace('/admin/');
+      } catch (error) {
+        message.textContent = error.message;
+        message.hidden = false;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

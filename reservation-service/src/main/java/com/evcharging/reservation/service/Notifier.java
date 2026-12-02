@@ -39,6 +39,21 @@ public class Notifier {
     }
 
     @Async
+    public void reservationCancelledByAdmin(ReservationResponse r) {
+        send("reservation-" + r.reservationId() + "-cancelled", r.userId(), r.reservationId(),
+                "RESERVATION_CANCELLED", "관리자 예약 취소",
+                slot(r.chargerId(), r.startTime(), r.endTime()) + " 예약이 관리자에 의해 취소되었습니다.");
+    }
+
+    @Async
+    public void noShowCancelled(ReservationResponse r) {
+        send("reservation-" + r.reservationId() + "-no-show", r.userId(), r.reservationId(),
+                "NO_SHOW_CANCELLED", "미방문으로 예약 취소",
+                slot(r.chargerId(), r.startTime(), r.endTime())
+                        + " 예약 시간에 방문 확인이 없어 자동 취소되었습니다. 미방문 기록이 남습니다.");
+    }
+
+    @Async
     public void waitingRegistered(WaitingResponse w) {
         send("waiting-" + w.waitingId() + "-registered", w.userId(), null, "WAITING_REGISTERED", "대기 신청 완료",
                 slot(w.chargerId(), w.startTime(), w.endTime()) + " 대기 " + w.waitingPosition() + "번으로 신청되었습니다.");

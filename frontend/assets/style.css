@@ -95,3 +95,8 @@ body {
 .status-maintenance { background: #eef1f4; color: #66788a; }
 .status-completed,
 .status-overstayed { background: #fde8e8; color: #a12626; }
+
+/* 확인창 */
+.confirm-dialog { width: min(360px, calc(100% - 32px)); border: 0; border-radius: 12px; padding: 20px; color: var(--text); }
+.confirm-dialog::backdrop { background: rgb(31 41 51 / 45%); }
+.confirm-text { margin: 0 0 16px; font-size: 15px; }

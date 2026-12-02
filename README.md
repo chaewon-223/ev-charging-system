@@ -1,7 +1,9 @@
 # ev-charging-system
 전기차 충전기 예약 및 통합 관리 시스템
 
-현재 동작: `브라우저 → frontend(nginx) → charger-service(Spring Boot) → MySQL` 충전소·충전기 조회
+현재 동작: 로그인 → 오늘 예약·대기 → 방문 확인(미방문 자동 취소·대기자 배정) → 충전 시뮬레이션 → 차량 이동(미이동 경고) → 알림, 관리자 화면
+
+`브라우저 → frontend(nginx, 로그인 확인) → charger / reservation / notification 서비스(Spring Boot) → MySQL`
 
 ## 실행
 1. Docker Desktop 실행
@@ -10,6 +12,14 @@
 `.env`는 없어도 됩니다. **이미 `.env`를 만들어 쓰고 있다면 지우거나 바꾸지 말고 그대로 두세요.**
 
 ## 팀원 전달 사항
+- **관리자 화면에 로그인이 생겼어요.** http://localhost:8089 → `admin` / `admin1234` (`.env`의 `ADMIN_USERNAME`, `ADMIN_PASSWORD`로 변경)
+  - 충전기 점검 시작/끝, 오늘 예약·대기, 관리자 예약 취소, 충전 현황, 회원별 패널티(미방문·차량 미이동)
+- **손님 화면에 [충전] 메뉴가 생겼어요.** 방문 확인 → 충전 시작(현재 배터리 입력) → 진행률 → 충전 종료 → 차량 이동 완료
+  - 예약 시작 10분 전부터 방문 확인 가능, 시작 후 5분 안에 안 하면 **미방문으로 자동 취소**되고 대기자에게 배정
+  - 충전이 끝나고 10분 안에 차량 이동을 안 누르면 **차량 미이동 경고** 기록 + 알림
+  - 앞 차가 안 빠지면 다음 사람은 충전을 시작할 수 없음
+- 이 기능이 생기면서 **예전에 만든 지난 예약은 미방문으로 바뀌고 알림이 갈 수 있어요.**
+- Windows에서 http://localhost:8088 이 가끔 안 열리면 새로고침하세요. WSL이 같은 포트를 중복으로 잡아서 생기는 PC 문제예요.
 - **로그인이 생겼어요.** 손님 화면은 로그인해야 쓸 수 있고, 회원가입도 화면에서 할 수 있어요.
   - 시연용 계정: `usera` · `userb` · `userc` / 비밀번호 `1234` (예전 사용자 A·B·C와 같은 사람이라 기존 예약이 그대로 보임)
   - 두 사람을 동시에 보려면 일반 창과 시크릿 창에서 각각 로그인
@@ -32,15 +42,23 @@
 - 중지: `docker compose down`
 - `git pull` 후에는 `docker compose up -d --build`만 하면 테이블·샘플 데이터도 자동 적용 (기존 데이터 유지)
 - DB를 완전히 비우려면 `docker compose down -v` (**데이터가 모두 지워짐**)
-- 시연 모드: `.env`의 `RESERVATION_SLOT_MINUTES=2`로 바꾸고 다시 실행
+- **시연 모드** (몇 분 안에 전체 흐름 보기): `.env`에 아래를 넣고 `docker compose up -d`
+  ```
+  RESERVATION_SLOT_MINUTES=2
+  CHECK_IN_EARLY_SECONDS=120
+  NO_SHOW_GRACE_SECONDS=30
+  FULL_CHARGE_SECONDS=60
+  MOVE_GRACE_SECONDS=30
+  ```
+  원래대로 돌리려면 그 줄을 지우고 다시 `docker compose up -d`
 - Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`
 - 테스트: `charger-service` 폴더에서 `./mvnw test` (JDK 17 이상)
 
 ## 구조
-- `charger-service/` 충전소·충전기 (8001)
+- `charger-service/` 충전소·충전기, 충전 시뮬레이션·차량 이동·미이동 경고, 충전기 점검 (8001)
 - `frontend/` 손님·관리자 화면. 서로 다른 이미지·컨테이너로 실행 (nginx)
 - `database/` 테이블, 샘플 데이터, DB 계정
-- `reservation-service/` 회원·로그인·예약·대기 (8002)
+- `reservation-service/` 회원·로그인, 관리자 로그인, 예약·대기·방문 확인·미방문 (8002)
 - `notification-service/` 알림 (8003)
 - 예정: `k8s/`
 

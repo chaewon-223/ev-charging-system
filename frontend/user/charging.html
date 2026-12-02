@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>충전 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
+</head>
+<body>
+  <div id="top-bar"></div>
+
+  <main class="page-main">
+    <h1 class="page-title">충전</h1>
+    <p class="page-subtitle">방문 확인 → 충전 → 차량 이동 순서로 진행돼요.</p>
+    <p id="message" class="message" role="status" hidden></p>
+    <section id="charging-card" class="charging-card" aria-live="polite">
+      <p class="empty">불러오는 중…</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/assets/common.js"></script>
+  <script src="/user/shared.js"></script>
+  <script src="/user/charging.js"></script>
+</body>
+</html>

@@ -34,10 +34,12 @@ public class WaitingService {
     private final TxRunner tx;
     private final int maxDaily;
     private final Notifier notifier;
+    private final long noShowGraceSeconds;
 
     public WaitingService(UserRepository users, ReservationRepository reservations, WaitingRepository waitings,
                           ChargerClient chargerClient, SlotPolicy slots, TxRunner tx,
-                          @Value("${app.max-daily-reservations}") int maxDaily, Notifier notifier) {
+                          @Value("${app.max-daily-reservations}") int maxDaily, Notifier notifier,
+                          @Value("${app.no-show-grace-seconds}") long noShowGraceSeconds) {
         this.users = users;
         this.reservations = reservations;
         this.waitings = waitings;
@@ -46,6 +48,7 @@ public class WaitingService {
         this.tx = tx;
         this.maxDaily = maxDaily;
         this.notifier = notifier;
+        this.noShowGraceSeconds = noShowGraceSeconds;
     }
 
     public List<WaitingResponse> getUserWaitings(Integer userId) {
@@ -109,7 +112,8 @@ public class WaitingService {
      * 하루 횟수를 다 썼거나 같은 시간에 예약이 있는 사람은 건너뛴다.
      */
     public Optional<WaitingResponse> assignNext(Integer chargerId, Instant start, Instant end) {
-        if (!end.isAfter(slots.now())) {
+        // 배정받은 사람이 도착할 시간(미방문 유예 시간)도 남지 않았으면 배정하지 않는다
+        if (!end.isAfter(slots.now().plusSeconds(noShowGraceSeconds))) {
             return Optional.empty();
         }
         for (Waiting w : waitings.findQueueForUpdate(chargerId, start)) {

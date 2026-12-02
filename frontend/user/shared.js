@@ -21,6 +21,7 @@ const WAITING_LABELS = {
 const NAV_ITEMS = [
   ['/user/', '홈'],
   ['/user/stations.html', '예약하기'],
+  ['/user/charging.html', '충전'],
   ['/user/my.html', '내 예약'],
   ['/user/notifications.html', '알림'],
 ];
@@ -46,34 +47,6 @@ function formatDate(date) {
 function slotLabel(item) {
   const name = chargerNames.get(item.charger_id) || `충전기 ${item.charger_id}`;
   return `${name} · ${formatDate(item.start_time)} ${formatTime(item.start_time)}~${formatTime(item.end_time)}`;
-}
-
-/**
- * 화면 안에 그리는 확인창. 브라우저 기본 확인창(window.confirm)은
- * 앱 안 브라우저 등에서 막힐 수 있어 쓰지 않는다. 확인하면 true.
- */
-function askConfirm(question, okLabel = '확인') {
-  return new Promise((resolve) => {
-    const dialog = createElement('dialog', 'confirm-dialog');
-    const actions = createElement('div', 'dialog-actions');
-    const cancel = createElement('button', 'button', '아니요');
-    const ok = createElement('button', 'button danger', okLabel);
-    cancel.type = 'button';
-    ok.type = 'button';
-    actions.append(cancel, ok);
-    dialog.append(createElement('p', 'confirm-text', question), actions);
-    const finish = (answer) => {
-      dialog.close();
-      dialog.remove();
-      resolve(answer);
-    };
-    cancel.addEventListener('click', () => finish(false));
-    ok.addEventListener('click', () => finish(true));
-    dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(false); }); // Esc 키
-    document.body.appendChild(dialog);
-    dialog.showModal();
-    cancel.focus(); // 실수로 Enter를 눌러도 취소되지 않게
-  });
 }
 
 /* ---- 로그인 ---- */

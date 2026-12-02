@@ -28,6 +28,9 @@
 - Kubernetes에서도 관리자 화면과 백엔드 서비스는 ClusterIP로 두고 손님 화면만 외부에 공개한다.
 - 예약은 오늘 것만 받는다. 날짜 선택 없이 서버가 한국 시간의 오늘로 정하고 손님은 시간만 고른다(특정 날짜로 고정하지 않음). 지난 시간은 예약할 수 없고, DB에는 날짜와 시간을 함께 저장한다.
 - 로그인 있음(아이디·비밀번호, 세션 쿠키 `EV_SESSION`). 패널티(미방문·차량 미이동)가 사람 기준으로 쌓여야 하기 때문. 충전은 시뮬레이션, 과태료는 안내만
+- 관리자는 손님 회원과 따로 환경변수 계정(`ADMIN_USERNAME`/`ADMIN_PASSWORD`, 세션 쿠키 `EV_ADMIN_SESSION`)으로 로그인한다. 관리자 nginx가 `/api/admin/auth/verify`로 확인하고 `X-Admin` 헤더를 넘긴다. 관리자 API는 이 헤더가 없으면 401.
+- 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`, `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
+- 충전 시작은 charger-service가 충전 기록을 만든 뒤 reservation-service `/internal/reservations/{id}/start-charging`을 부르고, 실패하면 충전 기록을 지워 되돌린다(보상 처리). `/internal/...` 경로는 nginx에 연결하지 않는다.
 - 로그인 확인은 손님 nginx의 `auth_request`가 reservation-service `/api/auth/verify`로 하고, 서비스에는 `X-User-Id` 헤더만 넘긴다. 사용자별 API는 이 헤더로만 사용자를 정하고 요청 본문·쿼리의 user_id는 받지 않는다.
 - 시연용 계정 usera·userb·userc(비밀번호 `DEMO_PASSWORD`, 기본 1234)는 예전 사용자 A·B·C(user_id 1~3)와 같다.
 
@@ -48,8 +51,8 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: Docker Compose에서 화면 → charger-service → MySQL 충전소·충전기 조회, 손님/관리자 접속 분리(관리자는 조회만), 로그인·회원가입, 손님 화면 메뉴별 페이지(홈·예약하기·내 예약·알림), 오늘 예약·취소·내 예약, 대기 신청·취소·순번·자동 배정(reservation-service), 예약·취소·대기·자동 배정 알림(notification-service)
-- 다음: 미방문(칸을 비운 뒤 `WaitingService.assignNext` 재사용) → 충전·차량 이동 → 관리자 기능
+- 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션·차량 이동·미이동 경고(패널티), 알림, 관리자 로그인·관리 화면(충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
+- 남은 것(여유 있으면): 대기 방식 개선(같은 유형 충전기가 모두 찼을 때만 대기), 관리자 충전소 관리
 - Kubernetes 배포는 사용자가 나중에 직접 진행한다. 먼저 만들거나 제안하지 않는다.
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)

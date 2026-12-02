@@ -19,6 +19,13 @@ function renderReservations(reservations) {
       createElement('span', `status-badge status-${reservation.reservation_status.toLowerCase()}`,
         RESERVATION_LABELS[reservation.reservation_status] || reservation.reservation_status),
     );
+    const open = ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(reservation.reservation_status)
+      && new Date(reservation.end_time) > new Date();
+    if (open && new Date(reservation.start_time) - new Date() < 3600000) {
+      const go = createElement('a', 'button primary', '충전 화면');
+      go.href = '/user/charging.html';
+      item.appendChild(go);
+    }
     if (reservation.reservation_status === 'CONFIRMED' && new Date(reservation.start_time) > new Date()) {
       const button = createElement('button', 'button', '취소');
       button.type = 'button';
@@ -55,6 +62,36 @@ function renderWaitings(waitings) {
   }));
 }
 
+const SESSION_LABELS = {
+  CHARGING: '충전 중',
+  COMPLETED: '이동 대기',
+  OVERSTAYED: '차량 미이동',
+  FINISHED: '이용 종료',
+};
+
+function renderSessions(sessions) {
+  const list = el('my-sessions');
+  if (!sessions) {
+    list.replaceChildren(emptyItem('충전 기록을 불러오지 못했어요.'));
+    return;
+  }
+  if (sessions.length === 0) {
+    list.replaceChildren(emptyItem('충전 기록이 없어요.'));
+    return;
+  }
+  list.replaceChildren(...sessions.map((s) => {
+    const item = createElement('li', 'reservation-item');
+    const name = chargerNames.get(s.charger_id) || s.charger_name;
+    item.append(
+      createElement('span', 'reservation-info',
+        `${name} · ${formatDate(s.charging_started_at)} ${formatTime(s.charging_started_at)} · 배터리 ${s.initial_battery_level}% → ${s.battery_level}%`),
+      createElement('span', `status-badge status-${s.charging_status.toLowerCase()}`, SESSION_LABELS[s.charging_status]),
+    );
+    if (s.has_warning) item.appendChild(createElement('span', 'status-badge status-overstayed', '미이동 경고'));
+    return item;
+  }));
+}
+
 async function cancel(path, question, done, button) {
   if (!(await askConfirm(question, '네, 취소할게요'))) return;
   button.disabled = true;
@@ -69,16 +106,18 @@ async function cancel(path, question, done, button) {
 }
 
 async function refreshMine() {
-  const [reservations, waitings] = await Promise.all([
+  const [reservations, waitings, sessions] = await Promise.all([
     api('/api/reservations'),
     api('/api/reservations/waiting-list'),
+    api('/api/charging-sessions').catch(() => null),
   ]);
   // 바뀐 게 없으면 다시 그리지 않는다 (누르려던 버튼이 사라지지 않게). 분이 바뀌면 취소 버튼을 다시 계산한다.
-  const snapshot = JSON.stringify([Math.floor(Date.now() / 60000), reservations, waitings]);
+  const snapshot = JSON.stringify([Math.floor(Date.now() / 60000), reservations, waitings, sessions]);
   if (snapshot === lastRendered) return;
   lastRendered = snapshot;
   renderReservations(reservations);
   renderWaitings(waitings);
+  renderSessions(sessions);
 }
 
 (async () => {

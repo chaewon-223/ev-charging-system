@@ -25,5 +25,10 @@ app:
   # 시연용 계정(usera·userb·userc) 비밀번호. 비우면 넣지 않는다.
   demo-password: ${DEMO_PASSWORD:1234}
   session-hours: ${SESSION_HOURS:12}
+  admin-username: ${ADMIN_USERNAME:admin}
+  admin-password: ${ADMIN_PASSWORD:admin1234}
+  # 예약 시작 몇 초 전부터 방문 확인 가능 / 시작(또는 자동 배정) 후 몇 초 안에 방문 확인 안 하면 미방문
+  check-in-early-seconds: ${CHECK_IN_EARLY_SECONDS:600}
+  no-show-grace-seconds: ${NO_SHOW_GRACE_SECONDS:300}
   slot-minutes: ${RESERVATION_SLOT_MINUTES:30}
   max-daily-reservations: ${MAX_DAILY_RESERVATIONS:2}
