@@ -3,13 +3,16 @@
 SET NAMES utf8mb4;
 USE charger_db;
 
-INSERT INTO stations (station_id, station_name, station_address) VALUES
-    (1, '한국공학대 충전소', '경기도 시흥시 가상로 100'),
-    (2, '배곧 충전소', '경기도 시흥시 가상로 200'),
-    (3, '정왕 충전소', '경기도 시흥시 가상로 300')
+-- 좌표는 이름에 맞춘 실제 근처 위치(지도 표시용), 주소는 가상
+INSERT INTO stations (station_id, station_name, station_address, latitude, longitude) VALUES
+    (1, '한국공학대 충전소', '경기도 시흥시 가상로 100', 37.340100, 126.733600),
+    (2, '배곧 충전소', '경기도 시흥시 가상로 200', 37.370700, 126.729500),
+    (3, '정왕 충전소', '경기도 시흥시 가상로 300', 37.351900, 126.742800)
 AS new ON DUPLICATE KEY UPDATE
     station_name = new.station_name,
-    station_address = new.station_address;
+    station_address = new.station_address,
+    latitude = new.latitude,
+    longitude = new.longitude;
 
 -- 충전소마다 급속 2개(01~02), 완속 6개(03~08)
 INSERT INTO chargers (charger_id, station_id, charger_name, charger_type, charger_status) VALUES

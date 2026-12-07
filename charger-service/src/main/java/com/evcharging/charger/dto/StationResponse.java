@@ -9,6 +9,8 @@ public record StationResponse(
         Integer stationId,
         String stationName,
         String stationAddress,
+        Double latitude,
+        Double longitude,
         int totalChargers,
         int availableChargers) {
 
@@ -17,6 +19,6 @@ public record StationResponse(
                 .filter(c -> c.getChargerStatus() == ChargerStatus.AVAILABLE)
                 .count();
         return new StationResponse(station.getStationId(), station.getStationName(),
-                station.getStationAddress(), chargers.size(), available);
+                station.getStationAddress(), station.getLatitude(), station.getLongitude(), chargers.size(), available);
     }
 }

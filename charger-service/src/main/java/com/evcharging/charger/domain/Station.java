@@ -15,6 +15,11 @@ public class Station {
     @Column(nullable = false)
     private String stationAddress;
 
+    /** 지도 표시용 좌표 (없으면 지도에 안 나옴) */
+    private Double latitude;
+
+    private Double longitude;
+
     protected Station() {
     }
 
@@ -27,4 +32,6 @@ public class Station {
     public Integer getStationId() { return stationId; }
     public String getStationName() { return stationName; }
     public String getStationAddress() { return stationAddress; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
 }

@@ -27,6 +27,8 @@ const NAV_ITEMS = [
 ];
 
 const REFRESH_MS = 5000;
+// 충전량(kWh) 환산에 쓰는 가상 배터리 용량. 실제 차량 정보가 없어서 일반적인 전기차 기준으로 가정한다.
+const BATTERY_KWH = 64;
 const el = (id) => document.getElementById(id);
 const chargerNames = new Map(); // charger_id → "충전소 A-01"
 let lastNoticeId = null;
@@ -47,6 +49,34 @@ function formatDate(date) {
 function slotLabel(item) {
   const name = chargerNames.get(item.charger_id) || `충전기 ${item.charger_id}`;
   return `${name} · ${formatDate(item.start_time)} ${formatTime(item.start_time)}~${formatTime(item.end_time)}`;
+}
+
+/** "12분 30초" (초 단위 차이) */
+function formatDuration(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return `${h}시간 ${m}분`;
+  return m > 0 ? `${m}분 ${s}초` : `${s}초`;
+}
+
+/** 충전 경과 시간: 충전 중이면 지금까지, 끝났으면 완료 시각까지 */
+function chargingElapsed(session) {
+  const end = session.charging_completed_at ? new Date(session.charging_completed_at) : new Date();
+  return formatDuration(end - new Date(session.charging_started_at));
+}
+
+/** 충전한 양: "+13%p (약 8.3kWh)" */
+function chargedAmount(session) {
+  const points = session.battery_level - session.initial_battery_level;
+  return `+${points}%p (약 ${(points * BATTERY_KWH / 100).toFixed(1)}kWh)`;
+}
+
+/** 남은 시간: "3분 20초 남음", 지났으면 null */
+function remaining(iso) {
+  const ms = new Date(iso) - Date.now();
+  return ms > 0 ? `${formatDuration(ms + 999)} 남음` : null;
 }
 
 /* ---- 로그인 ---- */

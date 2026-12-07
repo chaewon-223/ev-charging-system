@@ -20,6 +20,12 @@ function dateTime(iso) {
   return iso ? `${new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' })} ${time(iso)}` : '-';
 }
 
+function left(iso) {
+  const sec = Math.ceil((new Date(iso) - Date.now()) / 1000);
+  if (sec <= 0) return '곧 완료';
+  return sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초 남음` : `${sec}초 남음`;
+}
+
 function showMessage(text) {
   el('message').textContent = text;
   el('message').hidden = !text;
@@ -118,7 +124,9 @@ function waitingRow(w) {
 function sessionRow(s) {
   const status = badge(SESSION_LABELS[s.charging_status], s.charging_status);
   return row([chargerNames.get(s.charger_id) || s.charger_name, userNames.get(s.user_id) || `#${s.user_id}`,
-    `${s.initial_battery_level}% → ${s.battery_level}%`, s.has_warning ? (() => {
+    s.charging_status === 'CHARGING'
+      ? `${s.initial_battery_level}% → ${s.battery_level}% (진행 ${s.charging_progress}%, ${left(s.estimated_completion_at)})`
+      : `${s.initial_battery_level}% → ${s.battery_level}%`, s.has_warning ? (() => {
       const box = createElement('span');
       box.append(status, ' ', badge('경고', 'OVERSTAYED'));
       return box;

@@ -17,10 +17,22 @@ CREATE TABLE IF NOT EXISTS stations (
     station_id      INT          NOT NULL AUTO_INCREMENT,
     station_name    VARCHAR(100) NOT NULL,
     station_address VARCHAR(255) NOT NULL,
+    latitude        DOUBLE       NULL,
+    longitude       DOUBLE       NULL,
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (station_id)
 );
+
+-- 지도 좌표 기능 이전에 만든 DB에는 위도·경도 칸을 추가한다 (이미 있으면 건너뜀)
+SET @has_geo := (SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = 'charger_db' AND table_name = 'stations' AND column_name = 'latitude');
+SET @sql := IF(@has_geo = 0,
+    'ALTER TABLE stations ADD COLUMN latitude DOUBLE NULL AFTER station_address, ADD COLUMN longitude DOUBLE NULL AFTER latitude',
+    'SELECT 1');
+PREPARE add_geo FROM @sql;
+EXECUTE add_geo;
+DEALLOCATE PREPARE add_geo;
 
 -- 충전기 정보
 -- charger_status: AVAILABLE / RESERVED / CHARGING / COMPLETED / OVERSTAYED / MAINTENANCE

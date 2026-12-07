@@ -1,12 +1,14 @@
 // 홈: 오늘 요약과 메뉴
 
 async function refreshHome() {
-  const [quota, reservations, waitings, sessions] = await Promise.all([
+  const [quota, reservations, waitings, sessions, current] = await Promise.all([
     api('/api/reservations/quota'),
     api('/api/reservations'),
     api('/api/reservations/waiting-list'),
     api('/api/charging-sessions').catch(() => null),
+    api('/api/charging-sessions/current').catch(() => null),
   ]);
+  renderChargeBox(current);
   // 패널티: 미방문 횟수 + 차량 미이동 경고 횟수
   const noShows = reservations.filter((r) => r.reservation_status === 'NO_SHOW').length;
   const warnings = sessions ? sessions.filter((s) => s.has_warning).length : '?';
@@ -23,6 +25,19 @@ async function refreshHome() {
   box.textContent = next ? `${slotLabel(next)} · ${RESERVATION_LABELS[next.reservation_status]}` : '오늘 남은 예약이 없어요.';
   // 시작 1시간 전부터는 충전 화면으로 바로 가는 버튼
   el('next-go').hidden = !next || new Date(next.start_time) - now > 3600000;
+}
+
+/** 충전 중이거나 차를 빼야 할 때 홈 위쪽에 보여 준다 */
+function renderChargeBox(s) {
+  el('charge-box').hidden = !s;
+  if (!s) return;
+  const labels = { CHARGING: '충전 중', COMPLETED: '충전 완료 · 차량을 이동해 주세요', OVERSTAYED: '⚠ 차량 미이동' };
+  el('charge-box').classList.toggle('danger', s.charging_status === 'OVERSTAYED');
+  el('charge-box-title').textContent = `${labels[s.charging_status]} ${s.battery_level}%`;
+  el('charge-box-time').textContent = s.charging_status === 'CHARGING'
+    ? `${chargingElapsed(s)} 경과 · ${remaining(s.estimated_completion_at) || '곧 완료'}`
+    : `이동 마감 ${formatTime(s.move_deadline_at)}`;
+  el('charge-box-bar').style.width = `${s.battery_level}%`;
 }
 
 document.addEventListener('notices', (event) => {

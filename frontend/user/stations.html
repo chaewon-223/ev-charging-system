@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>예약하기 | 전기차 충전기 예약</title>
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="/user/user.css">
 </head>
 <body>
@@ -14,6 +15,8 @@
     <h1 class="page-title">충전기 예약</h1>
     <p class="page-subtitle"><span id="today"></span> · <span id="quota" class="quota"></span></p>
     <p id="message" class="message" role="status" hidden></p>
+    <div id="map" class="station-map" role="region" aria-label="충전소 위치 지도" hidden></div>
+    <p class="map-hint" id="map-hint" hidden>지도의 충전소를 누르면 아래에 충전기 목록이 펼쳐져요.</p>
     <ul id="station-list" class="station-list"></ul>
   </main>
 
@@ -29,6 +32,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/assets/common.js"></script>
   <script src="/user/shared.js"></script>
   <script src="/user/stations.js"></script>

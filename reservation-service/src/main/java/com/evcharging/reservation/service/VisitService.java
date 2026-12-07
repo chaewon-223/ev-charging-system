@@ -134,6 +134,10 @@ public class VisitService {
             if (r.getReservationStatus() != ReservationStatus.CHECKED_IN) {
                 throw conflict("INVALID_RESERVATION_STATUS", "방문 확인 후 충전을 시작할 수 있습니다.");
             }
+            if (slots.now().isBefore(r.getStartTime())) {
+                // 방문 확인은 미리 할 수 있지만 충전은 내 예약 시간부터 (앞 시간 예약자 보호)
+                throw conflict("CHARGING_TOO_EARLY", "예약 시작 시각부터 충전할 수 있습니다.");
+            }
             if (!r.getEndTime().isAfter(slots.now())) {
                 throw conflict("INVALID_RESERVATION_STATUS", "예약 시간이 끝났습니다.");
             }

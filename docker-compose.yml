@@ -105,7 +105,10 @@ services:
       context: ./frontend
       target: user
     ports:
-      - "8088:80"
+      # 기본은 이 PC에서만 접속 (관리자 8089와 같은 방식).
+      # Windows에서 모든 주소(0.0.0.0)로 열면 WSL이 같은 포트를 중복으로 잡아 화면이 자주 안 열린다.
+      # 휴대폰 등 다른 기기로 시연할 때만 .env에 FRONTEND_BIND=0.0.0.0
+      - "${FRONTEND_BIND:-127.0.0.1}:8088:80"
     volumes:
       - ./frontend/user:/usr/share/nginx/html/user:ro
       - ./frontend/assets:/usr/share/nginx/html/assets:ro

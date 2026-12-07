@@ -15,15 +15,6 @@ function formatClock(iso) {
   return new Date(iso).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 }
 
-// "3분 20초 남음" / 지났으면 null
-function remaining(iso) {
-  const ms = new Date(iso) - Date.now();
-  if (ms <= 0) return null;
-  const sec = Math.ceil(ms / 1000);
-  const min = Math.floor(sec / 60);
-  return min > 0 ? `${min}분 ${sec % 60}초 남음` : `${sec}초 남음`;
-}
-
 function button(label, className, onClick) {
   const b = createElement('button', `button ${className}`, label);
   b.type = 'button';
@@ -83,7 +74,10 @@ function updateSession(s) {
   q('bar').firstChild.style.width = `${s.battery_level}%`;
   const rows = [
     ['시작 배터리', `${s.initial_battery_level}%`],
+    ['충전한 양', chargedAmount(s)],
+    ['진행률', `${s.charging_progress}% (100%까지)`],
     ['충전 시작', formatClock(s.charging_started_at)],
+    [s.charging_status === 'CHARGING' ? '경과 시간' : '충전 시간', chargingElapsed(s)],
   ];
   if (s.charging_status === 'CHARGING') {
     rows.push(['예상 완료', `${formatClock(s.estimated_completion_at)} (${remaining(s.estimated_completion_at) || '곧 완료'})`]);
@@ -128,9 +122,11 @@ function viewReservation(a) {
     Object.assign(range, { type: 'range', min: 0, max: 95, step: 5, value: 20 });
     range.addEventListener('input', () => { value.textContent = `${range.value}%`; });
     label.append('지금 배터리 ', value, range);
-    card.append(label, button('충전 시작', 'primary wide', (e) => act('/api/charging-sessions',
+    const startButton = button('충전 시작', 'primary wide', (e) => act('/api/charging-sessions',
       { reservation_id: r.reservation_id, initial_battery_level: Number(range.value) },
-      '충전을 시작했어요.', e.currentTarget)));
+      '충전을 시작했어요.', e.currentTarget));
+    startButton.dataset.field = 'start';
+    card.append(label, startButton);
   }
   return card;
 }
@@ -146,7 +142,11 @@ function updateReservation(a) {
       : `${formatClock(a.no_show_at)}까지 방문 확인하지 않으면 미방문으로 자동 취소돼요. (${remaining(a.no_show_at) || '곧 처리'})`;
     card.querySelector('[data-field="checkin"]').disabled = early;
   } else if (r.reservation_status === 'CHECKED_IN') {
-    note.textContent = '충전기에 연결한 뒤 현재 배터리를 고르고 충전을 시작하세요.';
+    const early = new Date(r.start_time) > new Date();
+    note.textContent = early
+      ? `방문 확인됐어요. 충전은 예약 시작 ${formatClock(r.start_time)}부터 할 수 있어요. (${remaining(r.start_time)})`
+      : '충전기에 연결한 뒤 현재 배터리를 고르고 충전을 시작하세요.';
+    card.querySelector('[data-field="start"]').disabled = early;
   } else {
     note.textContent = '충전 정보를 불러오는 중이에요.';
   }

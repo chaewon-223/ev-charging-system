@@ -30,6 +30,8 @@
 - 로그인 있음(아이디·비밀번호, 세션 쿠키 `EV_SESSION`). 패널티(미방문·차량 미이동)가 사람 기준으로 쌓여야 하기 때문. 충전은 시뮬레이션, 과태료는 안내만
 - 관리자는 손님 회원과 따로 환경변수 계정(`ADMIN_USERNAME`/`ADMIN_PASSWORD`, 세션 쿠키 `EV_ADMIN_SESSION`)으로 로그인한다. 관리자 nginx가 `/api/admin/auth/verify`로 확인하고 `X-Admin` 헤더를 넘긴다. 관리자 API는 이 헤더가 없으면 401.
 - 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`, `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
+- 방문 확인은 예약 시작 전(`CHECK_IN_EARLY_SECONDS`)부터 가능하지만 충전은 예약 시작 시각부터만 가능하다(앞 시간 예약자 보호).
+- 손님 nginx 포트는 기본 127.0.0.1에만 연다(`FRONTEND_BIND`). Windows에서 0.0.0.0으로 열면 wslrelay가 같은 포트를 중복으로 잡아 요청이 끊긴다.
 - 충전 시작은 charger-service가 충전 기록을 만든 뒤 reservation-service `/internal/reservations/{id}/start-charging`을 부르고, 실패하면 충전 기록을 지워 되돌린다(보상 처리). `/internal/...` 경로는 nginx에 연결하지 않는다.
 - 로그인 확인은 손님 nginx의 `auth_request`가 reservation-service `/api/auth/verify`로 하고, 서비스에는 `X-User-Id` 헤더만 넘긴다. 사용자별 API는 이 헤더로만 사용자를 정하고 요청 본문·쿼리의 user_id는 받지 않는다.
 - 시연용 계정 usera·userb·userc(비밀번호 `DEMO_PASSWORD`, 기본 1234)는 예전 사용자 A·B·C(user_id 1~3)와 같다.
@@ -51,7 +53,7 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션·차량 이동·미이동 경고(패널티), 알림, 관리자 로그인·관리 화면(충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
+- 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션(경과 시간·충전량·진행률 표시)·차량 이동·미이동 경고(패널티), 예약하기 화면 충전소 지도(Leaflet+OpenStreetMap, `stations.latitude/longitude`), 알림, 관리자 로그인·관리 화면(충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
 - 남은 것(여유 있으면): 대기 방식 개선(같은 유형 충전기가 모두 찼을 때만 대기), 관리자 충전소 관리
 - Kubernetes 배포는 사용자가 나중에 직접 진행한다. 먼저 만들거나 제안하지 않는다.
 

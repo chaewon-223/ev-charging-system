@@ -95,6 +95,40 @@ function createChargerItem(charger) {
   return item;
 }
 
+const stationCards = new Map(); // station_id → { card, open() }
+
+/* ---- 지도 (오픈스트리트맵). 인터넷이 없어 지도를 못 불러와도 목록은 그대로 쓸 수 있다 ---- */
+function renderMap(stations) {
+  const located = stations.filter(({ station }) => station.latitude != null && station.longitude != null);
+  if (!window.L || located.length === 0) return;
+  el('map').hidden = false;
+  el('map-hint').hidden = false;
+  const map = L.map('map', { scrollWheelZoom: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+  const bounds = [];
+  located.forEach(({ station }) => {
+    const point = [station.latitude, station.longitude];
+    bounds.push(point);
+    const free = station.available_chargers > 0;
+    const marker = L.circleMarker(point, {
+      radius: 12, weight: 3, color: '#ffffff', fillColor: free ? '#1a7f5a' : '#a12626', fillOpacity: 0.95,
+    }).addTo(map);
+    // textContent로 만든 요소를 넘겨 이름에 HTML이 있어도 안전하게
+    const label = createElement('span', '', `${station.station_name} · ${station.available_chargers}/${station.total_chargers}`);
+    marker.bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -12] });
+    marker.on('click', () => {
+      const entry = stationCards.get(station.station_id);
+      if (!entry) return;
+      entry.open();
+      entry.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+}
+
 function createStationCard({ station, chargers }) {
   const card = createElement('li', 'station-card');
   const button = createElement('button', 'station-button');
@@ -108,11 +142,13 @@ function createStationCard({ station, chargers }) {
   const chargerList = createElement('ul', 'charger-list');
   chargerList.hidden = true;
   chargerList.append(...chargers.map(createChargerItem));
-  button.addEventListener('click', () => {
-    chargerList.hidden = !chargerList.hidden;
-    button.setAttribute('aria-expanded', String(!chargerList.hidden));
-  });
+  const setOpen = (open) => {
+    chargerList.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  };
+  button.addEventListener('click', () => setOpen(chargerList.hidden));
   card.append(button, chargerList);
+  stationCards.set(station.station_id, { card, open: () => setOpen(true) });
   return card;
 }
 
@@ -125,6 +161,12 @@ function createStationCard({ station, chargers }) {
   try {
     const stations = await loadChargerNames();
     el('station-list').replaceChildren(...stations.map(createStationCard));
+    try {
+      renderMap(stations);
+    } catch {
+      el('map').hidden = true; // 지도는 보조 기능이라 실패해도 넘어간다
+      el('map-hint').hidden = true;
+    }
   } catch (error) {
     showMessage(el('message'), `충전소를 불러오지 못했어요: ${error.message}`);
   }

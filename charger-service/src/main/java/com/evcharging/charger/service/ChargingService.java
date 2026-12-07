@@ -73,6 +73,9 @@ public class ChargingService {
         if (!"CHECKED_IN".equals(r.status())) {
             throw conflict("INVALID_RESERVATION_STATUS", "방문 확인 후 충전을 시작할 수 있습니다.");
         }
+        if (Instant.now().isBefore(r.startTime().toInstant())) {
+            throw conflict("CHARGING_TOO_EARLY", "예약 시작 시각부터 충전할 수 있습니다.");
+        }
 
         // 1) 충전기를 잠그고 충전 기록을 만든다
         Integer sessionId;
