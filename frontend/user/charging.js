@@ -75,6 +75,7 @@ function updateSession(s) {
   const rows = [
     ['시작 배터리', `${s.initial_battery_level}%`],
     ['충전한 양', chargedAmount(s)],
+    [s.charging_status === 'CHARGING' ? '요금 (지금까지)' : '충전 요금', `${formatWon(s.charge_cost)} (${s.price_per_kwh}원/kWh)`],
     ['진행률', `${s.charging_progress}% (100%까지)`],
     ['충전 시작', formatClock(s.charging_started_at)],
     [s.charging_status === 'CHARGING' ? '경과 시간' : '충전 시간', chargingElapsed(s)],

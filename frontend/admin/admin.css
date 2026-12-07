@@ -55,3 +55,4 @@ section { scroll-margin-top: 70px; }
 .form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .login-card .message { margin-top: 12px; }
 .demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }
+.actions { display: inline-flex; gap: 6px; }

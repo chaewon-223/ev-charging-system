@@ -29,7 +29,8 @@
 - 예약은 오늘 것만 받는다. 날짜 선택 없이 서버가 한국 시간의 오늘로 정하고 손님은 시간만 고른다(특정 날짜로 고정하지 않음). 지난 시간은 예약할 수 없고, DB에는 날짜와 시간을 함께 저장한다.
 - 로그인 있음(아이디·비밀번호, 세션 쿠키 `EV_SESSION`). 패널티(미방문·차량 미이동)가 사람 기준으로 쌓여야 하기 때문. 충전은 시뮬레이션, 과태료는 안내만
 - 관리자는 손님 회원과 따로 환경변수 계정(`ADMIN_USERNAME`/`ADMIN_PASSWORD`, 세션 쿠키 `EV_ADMIN_SESSION`)으로 로그인한다. 관리자 nginx가 `/api/admin/auth/verify`로 확인하고 `X-Admin` 헤더를 넘긴다. 관리자 API는 이 헤더가 없으면 401.
-- 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`, `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
+- 예약 칸은 기본 15분(매시 00·15·30·45분 시작).
+- 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`(분), `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
 - 방문 확인은 예약 시작 전(`CHECK_IN_EARLY_SECONDS`)부터 가능하지만 충전은 예약 시작 시각부터만 가능하다(앞 시간 예약자 보호).
 - 손님 nginx 포트는 기본 127.0.0.1에만 연다(`FRONTEND_BIND`). Windows에서 0.0.0.0으로 열면 wslrelay가 같은 포트를 중복으로 잡아 요청이 끊긴다.
 - 충전 시작은 charger-service가 충전 기록을 만든 뒤 reservation-service `/internal/reservations/{id}/start-charging`을 부르고, 실패하면 충전 기록을 지워 되돌린다(보상 처리). `/internal/...` 경로는 nginx에 연결하지 않는다.

@@ -24,5 +24,9 @@ app:
   notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8003}
   # 급속 충전기로 0→100% 걸리는 시간(초). 완속은 3배.
   full-charge-seconds: ${FULL_CHARGE_SECONDS:1800}
+  # 충전 요금 (원/kWh, 프로젝트용 가상 단가)과 요금 계산에 쓰는 가상 배터리 용량(kWh)
+  price-fast-per-kwh: ${PRICE_FAST_PER_KWH:350}
+  price-slow-per-kwh: ${PRICE_SLOW_PER_KWH:250}
+  battery-kwh: ${BATTERY_KWH:64}
   # 충전이 끝난 뒤 차를 빼야 하는 시간(초). 넘기면 미이동 경고.
   move-grace-seconds: ${MOVE_GRACE_SECONDS:600}

@@ -56,8 +56,8 @@ public class AdminQueryService {
         return list.stream().map(w -> new AdminWaitingResponse(w.getWaitingId(), w.getUserId(),
                 name(byId, w.getUserId()), w.getChargerId(), SlotPolicy.kst(w.getStartTime()), w.getWaitingStatus(),
                 w.getWaitingStatus() == WaitingStatus.WAITING
-                        ? (int) waitings.countByChargerIdAndStartTimeAndWaitingStatusAndWaitingIdLessThanEqual(
-                                w.getChargerId(), w.getStartTime(), WaitingStatus.WAITING, w.getWaitingId())
+                        ? (int) waitings.countByStationIdAndChargerTypeAndStartTimeAndWaitingStatusAndWaitingIdLessThanEqual(
+                                w.getStationId(), w.getChargerType(), w.getStartTime(), WaitingStatus.WAITING, w.getWaitingId())
                         : null,
                 w.getAssignedReservationId())).toList();
     }

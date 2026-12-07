@@ -33,7 +33,7 @@ function renderChargeBox(s) {
   if (!s) return;
   const labels = { CHARGING: '충전 중', COMPLETED: '충전 완료 · 차량을 이동해 주세요', OVERSTAYED: '⚠ 차량 미이동' };
   el('charge-box').classList.toggle('danger', s.charging_status === 'OVERSTAYED');
-  el('charge-box-title').textContent = `${labels[s.charging_status]} ${s.battery_level}%`;
+  el('charge-box-title').textContent = `${labels[s.charging_status]} ${s.battery_level}% · ${formatWon(s.charge_cost)}`;
   el('charge-box-time').textContent = s.charging_status === 'CHARGING'
     ? `${chargingElapsed(s)} 경과 · ${remaining(s.estimated_completion_at) || '곧 완료'}`
     : `이동 마감 ${formatTime(s.move_deadline_at)}`;

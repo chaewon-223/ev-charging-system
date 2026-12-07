@@ -13,22 +13,53 @@
 
   <main class="page-main">
     <h1 class="page-title">충전기 예약</h1>
-    <p class="page-subtitle"><span id="today"></span> · <span id="quota" class="quota"></span></p>
+    <p class="page-subtitle"><span id="today"></span> · <span id="quota" class="quota"></span> · <span id="price-info"></span></p>
     <p id="message" class="message" role="status" hidden></p>
     <div id="map" class="station-map" role="region" aria-label="충전소 위치 지도" hidden></div>
     <p class="map-hint" id="map-hint" hidden>지도의 충전소를 누르면 아래에 충전기 목록이 펼쳐져요.</p>
+    <div class="filter-bar" role="group" aria-label="충전기 필터">
+      <label>종류
+        <select id="filter-type">
+          <option value="ALL">전체</option>
+          <option value="FAST">급속만</option>
+          <option value="SLOW">완속만</option>
+        </select>
+      </label>
+      <label class="check"><input id="filter-available" type="checkbox"> 지금 이용 가능만</label>
+      <label class="check"><input id="filter-favorite" type="checkbox"> 즐겨찾기만</label>
+    </div>
     <ul id="station-list" class="station-list"></ul>
   </main>
 
   <dialog id="slot-dialog" class="slot-dialog">
     <h2 id="slot-title"></h2>
-    <p class="page-subtitle">시간을 고르세요. 이미 예약된 시간은 대기 신청할 수 있어요.</p>
+    <p class="page-subtitle">시간을 고르세요. 찬 시간이면 같은 종류의 빈 충전기를 알려 드리고, 모두 찼을 때만 대기할 수 있어요.</p>
     <div id="slot-list" class="slot-list"></div>
     <p id="slot-message" class="message" role="alert" hidden></p>
     <div class="dialog-actions">
       <button id="slot-close" type="button" class="button">닫기</button>
       <button id="slot-confirm" type="button" class="button primary" disabled>예약하기</button>
     </div>
+  </dialog>
+
+  <dialog id="report-dialog" class="slot-dialog">
+    <h2 id="report-title">고장 신고</h2>
+    <form id="report-form" class="form">
+      <label>문제 종류
+        <select name="report_type" required>
+          <option value="BROKEN">충전이 안 돼요 (고장)</option>
+          <option value="CABLE">케이블·커넥터가 손상됐어요</option>
+          <option value="BLOCKED">일반 차량이 주차해 막고 있어요</option>
+          <option value="OTHER">기타</option>
+        </select>
+      </label>
+      <label>내용 (선택) <textarea name="message" maxlength="300" rows="3" placeholder="예: 화면이 꺼져 있어요"></textarea></label>
+      <p id="report-message" class="message" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="report-close" type="button" class="button">닫기</button>
+        <button type="submit" class="button primary">신고하기</button>
+      </div>
+    </form>
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>

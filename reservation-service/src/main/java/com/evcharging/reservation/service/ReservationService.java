@@ -59,21 +59,39 @@ public class ReservationService {
     }
 
     public List<SlotResponse> getAvailability(Integer chargerId, Integer userId) {
-        chargerClient.requireUsable(chargerId);
-        List<Reservation> active = reservations.findChargerOverlaps(
-                chargerId, ReservationStatus.ACTIVE, slots.now(), slots.dayEnd());
-        List<Waiting> queue = waitings.findByChargerIdAndWaitingStatusAndStartTimeGreaterThanEqual(
-                chargerId, WaitingStatus.WAITING, slots.now());
+        ChargerClient.Charger chosen = chargerClient.requireUsable(chargerId);
+        // 같은 충전소·같은 종류 충전기 (점검 중은 예약 불가라 빼고 본다)
+        List<ChargerClient.Charger> group = chargerClient.stationChargers(chosen.stationId()).stream()
+                .filter(c -> c.type().equals(chosen.type()) && !c.isMaintenance())
+                .sorted(java.util.Comparator.comparing(ChargerClient.Charger::chargerId))
+                .toList();
+        List<Integer> ids = group.stream().map(ChargerClient.Charger::chargerId).toList();
+        List<Reservation> active = reservations.findOverlapsForChargers(
+                ids, ReservationStatus.ACTIVE, slots.now(), slots.dayEnd());
+        List<Reservation> mine = reservations.findOpen(userId, ReservationStatus.ACTIVE, slots.now());
+        List<Waiting> queue = waitings.findByStationIdAndChargerTypeAndWaitingStatusAndStartTimeGreaterThanEqual(
+                chosen.stationId(), chosen.type(), WaitingStatus.WAITING, slots.now());
         return slots.bookableStarts().stream().map(start -> {
             Instant end = slots.endOf(start);
-            String status = active.stream()
-                    .filter(r -> r.getStartTime().isBefore(end) && r.getEndTime().isAfter(start))
-                    .findFirst()
-                    .map(r -> r.getUserId().equals(userId) ? "MINE" : "RESERVED")
-                    .orElse("AVAILABLE");
+            java.util.function.Predicate<Reservation> overlaps =
+                    r -> r.getStartTime().isBefore(end) && r.getEndTime().isAfter(start);
+            Optional<Reservation> here = active.stream()
+                    .filter(r -> r.getChargerId().equals(chargerId)).filter(overlaps).findFirst();
+            String status = here.map(r -> r.getUserId().equals(userId) ? "MINE" : "RESERVED").orElse("AVAILABLE");
+            ChargerClient.Charger alternative = null;
+            if ("RESERVED".equals(status)) {
+                alternative = group.stream()
+                        .filter(c -> active.stream().noneMatch(r -> r.getChargerId().equals(c.chargerId()) && overlaps.test(r)))
+                        .findFirst().orElse(null);
+            }
+            boolean myOther = mine.stream().anyMatch(overlaps);
             List<Waiting> waiting = queue.stream().filter(w -> w.getStartTime().equals(start)).toList();
-            return new SlotResponse(SlotPolicy.kst(start), SlotPolicy.kst(end), status, waiting.size(),
-                    waiting.stream().anyMatch(w -> w.getUserId().equals(userId)));
+            boolean isWaiting = waiting.stream().anyMatch(w -> w.getUserId().equals(userId));
+            boolean canWait = "RESERVED".equals(status) && alternative == null && !myOther && !isWaiting;
+            return new SlotResponse(SlotPolicy.kst(start), SlotPolicy.kst(end), status,
+                    alternative == null ? null : alternative.chargerId(),
+                    alternative == null ? null : alternative.name(),
+                    canWait, waiting.size(), isWaiting, myOther);
         }).toList();
     }
 
@@ -85,9 +103,9 @@ public class ReservationService {
         Instant start = request.startTime().toInstant();
         requireBookable(start);
         // 다른 서비스 호출은 DB 잠금을 잡기 전에 끝낸다.
-        chargerClient.requireUsable(request.chargerId());
+        ChargerClient.Charger charger = chargerClient.requireUsable(request.chargerId());
         try {
-            ReservationResponse saved = tx.run(() -> save(request.userId(), request.chargerId(), start));
+            ReservationResponse saved = tx.run(() -> save(request.userId(), charger, start));
             notifier.reservationConfirmed(saved);
             return saved;
         } catch (DataIntegrityViolationException e) {
@@ -95,7 +113,8 @@ public class ReservationService {
         }
     }
 
-    private ReservationResponse save(Integer userId, Integer chargerId, Instant start) {
+    private ReservationResponse save(Integer userId, ChargerClient.Charger charger, Instant start) {
+        Integer chargerId = charger.chargerId();
         users.findByIdForUpdate(userId).orElseThrow(this::userNotFound);
         requireBookable(start);
         Instant end = slots.endOf(start);
@@ -111,7 +130,8 @@ public class ReservationService {
         }
         Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, start, end));
         reservations.occupySlot(saved.getReservationId());
-        waitings.cancelOwn(userId, chargerId, start);
+        // 같은 시간에 걸어 둔 내 대기는 필요 없어졌으니 취소
+        waitings.cancelOwn(userId, charger.stationId(), charger.type(), start);
         return ReservationResponse.of(saved);
     }
 

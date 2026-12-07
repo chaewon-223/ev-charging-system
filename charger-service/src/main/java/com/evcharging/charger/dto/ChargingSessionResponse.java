@@ -23,17 +23,26 @@ public record ChargingSessionResponse(
         OffsetDateTime chargingCompletedAt,
         OffsetDateTime moveDeadlineAt,
         OffsetDateTime vehicleMovedAt,
-        boolean hasWarning) {
+        boolean hasWarning,
+        double chargedKwh,
+        Integer pricePerKwh,
+        Integer chargeCost) {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
+    /** charged_kwh·charge_cost 는 충전 중이면 지금까지의 예상 값, 끝났으면 최종 값 */
     public static ChargingSessionResponse of(ChargingSession s, String chargerName, Instant now,
-                                             Duration moveGrace, boolean hasWarning) {
+                                             Duration moveGrace, boolean hasWarning,
+                                             com.evcharging.charger.service.Pricing pricing) {
+        int level = s.levelAt(now);
+        int points = level - s.getInitialBatteryLevel();
+        Integer price = s.getPricePerKwh();
         return new ChargingSessionResponse(s.getSessionId(), s.getReservationId(), s.getChargerId(), chargerName,
-                s.getUserId(), s.getInitialBatteryLevel(), s.levelAt(now), s.progressAt(now), s.getChargingStatus(),
+                s.getUserId(), s.getInitialBatteryLevel(), level, s.progressAt(now), s.getChargingStatus(),
                 kst(s.getStartedAt()), kst(s.getEstimatedCompletionAt()), kst(s.getCompletedAt()),
                 s.getCompletedAt() == null ? null : kst(s.getCompletedAt().plus(moveGrace)),
-                kst(s.getMovedAt()), hasWarning);
+                kst(s.getMovedAt()), hasWarning, pricing.kwh(points), price,
+                price == null ? null : pricing.cost(points, price));
     }
 
     private static OffsetDateTime kst(Instant t) {

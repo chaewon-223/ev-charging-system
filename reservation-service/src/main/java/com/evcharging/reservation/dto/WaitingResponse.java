@@ -5,11 +5,13 @@ import com.evcharging.reservation.domain.WaitingStatus;
 import com.evcharging.reservation.service.SlotPolicy;
 import java.time.OffsetDateTime;
 
-/** waiting_position 은 대기 중일 때만 값이 있다. */
+/** 대기는 충전소+종류 단위. waiting_position 은 대기 중일 때만 값이 있다. */
 public record WaitingResponse(
         Integer waitingId,
         Integer userId,
         Integer chargerId,
+        Integer stationId,
+        String chargerType,
         OffsetDateTime startTime,
         OffsetDateTime endTime,
         WaitingStatus waitingStatus,
@@ -17,8 +19,8 @@ public record WaitingResponse(
         Integer assignedReservationId) {
 
     public static WaitingResponse of(Waiting w, Integer position) {
-        return new WaitingResponse(w.getWaitingId(), w.getUserId(), w.getChargerId(),
-                SlotPolicy.kst(w.getStartTime()), SlotPolicy.kst(w.getEndTime()),
+        return new WaitingResponse(w.getWaitingId(), w.getUserId(), w.getChargerId(), w.getStationId(),
+                w.getChargerType(), SlotPolicy.kst(w.getStartTime()), SlotPolicy.kst(w.getEndTime()),
                 w.getWaitingStatus(), position, w.getAssignedReservationId());
     }
 }

@@ -131,3 +131,19 @@ a.button { display: inline-block; text-decoration: none; }
 .charge-box.danger { background: #fde8e8; border-color: #f5c2c2; color: #a12626; }
 .charge-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
 .charge-box .progress { background: rgb(255 255 255 / 70%); }
+
+/* 필터·즐겨찾기·신고 */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 12px; font-size: 14px; }
+.filter-bar select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.filter-bar .check { display: inline-flex; align-items: center; gap: 6px; }
+.station-head { display: flex; align-items: stretch; }
+.station-head .station-button { flex: 1; }
+.station-tools { display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.icon-button { font: inherit; font-size: 20px; line-height: 1; padding: 4px 8px; border: 0; background: none; color: #b8c2cc; cursor: pointer; }
+.icon-button.on { color: #e0a800; }
+.button.ghost { background: transparent; }
+.empty-card { padding: 20px; color: var(--text-sub); }
+.slot.other { background: #e5effc; }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 4px; font-size: 14px; }
+.form select, .form textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }

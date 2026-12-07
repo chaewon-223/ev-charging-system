@@ -15,10 +15,13 @@ public class AdminChargingController {
     private static final String ADMIN = "X-Admin";
     private final ChargingService charging;
     private final AdminChargerService chargers;
+    private final com.evcharging.charger.service.ReportService reports;
 
-    public AdminChargingController(ChargingService charging, AdminChargerService chargers) {
+    public AdminChargingController(ChargingService charging, AdminChargerService chargers,
+                                   com.evcharging.charger.service.ReportService reports) {
         this.charging = charging;
         this.chargers = chargers;
+        this.reports = reports;
     }
 
     @GetMapping("/charging-sessions")
@@ -31,6 +34,19 @@ public class AdminChargingController {
     public ApiResponse<List<VehicleWarningResponse>> warnings(@RequestHeader(value = ADMIN, required = false) String admin) {
         requireAdmin(admin);
         return ApiResponse.ok("차량 미이동 기록을 조회했습니다.", charging.warningsForAdmin());
+    }
+
+    @GetMapping("/charger-reports")
+    public ApiResponse<List<ReportResponse>> reports(@RequestHeader(value = ADMIN, required = false) String admin) {
+        requireAdmin(admin);
+        return ApiResponse.ok("고장 신고를 조회했습니다.", reports.forAdmin());
+    }
+
+    @PostMapping("/charger-reports/{reportId}/resolve")
+    public ApiResponse<ReportResponse> resolve(@RequestHeader(value = ADMIN, required = false) String admin,
+                                               @PathVariable("reportId") Integer reportId) {
+        requireAdmin(admin);
+        return ApiResponse.ok("신고를 처리 완료로 바꿨습니다.", reports.resolve(reportId));
     }
 
     @PatchMapping("/chargers/{chargerId}/status")

@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS charging_sessions (
     estimated_completion_at DATETIME    NOT NULL,
     reservation_end_at      DATETIME    NOT NULL,
     vehicle_moved_at        DATETIME    NULL,
+    price_per_kwh           INT         NULL,
     created_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (session_id),
@@ -71,6 +72,29 @@ CREATE TABLE IF NOT EXISTS charging_sessions (
     KEY idx_sessions_charger (charger_id, charging_status),
     KEY idx_sessions_user (user_id, session_id),
     CONSTRAINT fk_sessions_charger FOREIGN KEY (charger_id) REFERENCES chargers (charger_id)
+);
+
+SET @has := (SELECT COUNT(*) FROM information_schema.columns
+             WHERE table_schema = 'charger_db' AND table_name = 'charging_sessions' AND column_name = 'price_per_kwh');
+SET @sql := IF(@has = 0, 'ALTER TABLE charging_sessions ADD COLUMN price_per_kwh INT NULL AFTER vehicle_moved_at', 'SELECT 1');
+PREPARE add_price FROM @sql;
+EXECUTE add_price;
+DEALLOCATE PREPARE add_price;
+
+-- 손님 고장 신고. report_status: OPEN / RESOLVED
+CREATE TABLE IF NOT EXISTS charger_reports (
+    report_id     INT          NOT NULL AUTO_INCREMENT,
+    charger_id    INT          NOT NULL,
+    user_id       INT          NOT NULL,
+    report_type   VARCHAR(30)  NOT NULL,
+    message       VARCHAR(300) NULL,
+    report_status VARCHAR(30)  NOT NULL,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at   DATETIME     NULL,
+    PRIMARY KEY (report_id),
+    KEY idx_reports_status (report_status, report_id),
+    KEY idx_reports_user (user_id, report_id),
+    CONSTRAINT fk_reports_charger FOREIGN KEY (charger_id) REFERENCES chargers (charger_id)
 );
 
 -- 차량 미이동 경고 (패널티 기록). 충전 한 번에 경고는 하나.
@@ -164,11 +188,24 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
     PRIMARY KEY (token_hash)
 );
 
+-- 즐겨찾는 충전소
+CREATE TABLE IF NOT EXISTS user_favorites (
+    user_id    INT      NOT NULL,
+    station_id INT      NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, station_id),
+    CONSTRAINT fk_favorites_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+);
+
+-- 대기는 '충전소 + 충전기 종류(급속/완속) + 시간' 단위. 그중 아무 충전기나 비면 1순위에게 배정한다.
+-- charger_id 는 신청할 때 고른 충전기, 배정되면 실제로 배정된 충전기로 바뀐다.
 -- waiting_status: WAITING / ASSIGNED / CANCELLED / EXPIRED
 CREATE TABLE IF NOT EXISTS waiting_list (
     waiting_id              INT         NOT NULL AUTO_INCREMENT,
     user_id                 INT         NOT NULL,
     charger_id              INT         NOT NULL,
+    station_id              INT         NULL,
+    charger_type            VARCHAR(30) NULL,
     start_time              DATETIME    NOT NULL,
     end_time                DATETIME    NOT NULL,
     waiting_status          VARCHAR(30) NOT NULL,
@@ -179,11 +216,32 @@ CREATE TABLE IF NOT EXISTS waiting_list (
     -- 대기 중일 때만 1: 같은 시간에 중복 대기를 DB가 막고, 취소 후에는 다시 신청할 수 있다.
     is_active               TINYINT GENERATED ALWAYS AS (IF(waiting_status = 'WAITING', 1, NULL)) VIRTUAL,
     PRIMARY KEY (waiting_id),
-    UNIQUE KEY uk_waiting_active (user_id, charger_id, start_time, is_active),
-    KEY idx_waiting_slot (charger_id, start_time, waiting_status, waiting_id),
+    UNIQUE KEY uk_waiting_group (user_id, station_id, charger_type, start_time, is_active),
+    KEY idx_waiting_group (station_id, charger_type, start_time, waiting_status, waiting_id),
     CONSTRAINT fk_waiting_user FOREIGN KEY (user_id) REFERENCES users (user_id),
     CONSTRAINT fk_waiting_reservation FOREIGN KEY (assigned_reservation_id) REFERENCES reservations (reservation_id)
 );
+
+SET @has := (SELECT COUNT(*) FROM information_schema.columns
+             WHERE table_schema = 'reservation_db' AND table_name = 'waiting_list' AND column_name = 'station_id');
+SET @sql := IF(@has = 0, 'ALTER TABLE waiting_list ADD COLUMN station_id INT NULL AFTER charger_id, ADD COLUMN charger_type VARCHAR(30) NULL AFTER station_id', 'SELECT 1');
+PREPARE add_group FROM @sql;
+EXECUTE add_group;
+DEALLOCATE PREPARE add_group;
+
+UPDATE waiting_list w JOIN charger_db.chargers c ON c.charger_id = w.charger_id
+SET w.station_id = c.station_id, w.charger_type = c.charger_type
+WHERE w.station_id IS NULL;
+
+SET @has := (SELECT COUNT(*) FROM information_schema.statistics
+             WHERE table_schema = 'reservation_db' AND table_name = 'waiting_list' AND index_name = 'uk_waiting_group');
+SET @sql := IF(@has = 0, 'ALTER TABLE waiting_list
+    ADD UNIQUE KEY uk_waiting_group (user_id, station_id, charger_type, start_time, is_active),
+    ADD KEY idx_waiting_group (station_id, charger_type, start_time, waiting_status, waiting_id),
+    DROP INDEX uk_waiting_active, DROP INDEX idx_waiting_slot', 'SELECT 1');
+PREPARE swap_keys FROM @sql;
+EXECUTE swap_keys;
+DEALLOCATE PREPARE swap_keys;
 
 -- ---------------------------------------------------------------
 -- notification_db (notification-service 전용, 시간은 모두 UTC)

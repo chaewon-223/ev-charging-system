@@ -62,6 +62,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
             @Param("from") Instant from, @Param("to") Instant to);
 
     @Query("""
+            select r from Reservation r
+            where r.chargerId in :chargerIds and r.reservationStatus in :statuses
+              and r.startTime < :to and r.endTime > :from
+            """)
+    List<Reservation> findOverlapsForChargers(@Param("chargerIds") Collection<Integer> chargerIds,
+            @Param("statuses") Collection<ReservationStatus> statuses,
+            @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("""
             select count(r) > 0 from Reservation r
             where r.userId = :userId and r.reservationStatus in :statuses
               and r.startTime < :to and r.endTime > :from

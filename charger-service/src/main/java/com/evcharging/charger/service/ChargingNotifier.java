@@ -25,6 +25,13 @@ public class ChargingNotifier {
     }
 
     @Async
+    public void reportResolved(com.evcharging.charger.domain.ChargerReport r, String chargerName) {
+        client.send(new NotificationClient.Request("report-" + r.getReportId() + "-resolved", r.getUserId(), null,
+                "REPORT_RESOLVED", "고장 신고 처리 완료",
+                "신고하신 " + chargerName + " 충전기 문제를 관리자가 확인하고 처리했습니다. 감사합니다."));
+    }
+
+    @Async
     public void overstayed(ChargingSession s, String chargerName) {
         client.send(new NotificationClient.Request("session-" + s.getSessionId() + "-overstay", s.getUserId(),
                 s.getReservationId(), "OVERSTAY_WARNING", "차량 미이동 경고",

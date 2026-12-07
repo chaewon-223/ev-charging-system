@@ -22,8 +22,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {StationController.class, ChargerController.class})
-@Import(ChargerQueryService.class)
+@WebMvcTest(controllers = {StationController.class, ChargerController.class},
+        properties = {"app.price-fast-per-kwh=350", "app.price-slow-per-kwh=250", "app.battery-kwh=64"})
+@Import({ChargerQueryService.class, com.evcharging.charger.service.Pricing.class})
 class ChargerApiTest {
     @Autowired MockMvc mvc;
     @MockitoBean StationRepository stations;

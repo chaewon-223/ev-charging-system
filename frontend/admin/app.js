@@ -126,11 +126,35 @@ function sessionRow(s) {
   return row([chargerNames.get(s.charger_id) || s.charger_name, userNames.get(s.user_id) || `#${s.user_id}`,
     s.charging_status === 'CHARGING'
       ? `${s.initial_battery_level}% → ${s.battery_level}% (진행 ${s.charging_progress}%, ${left(s.estimated_completion_at)})`
-      : `${s.initial_battery_level}% → ${s.battery_level}%`, s.has_warning ? (() => {
+      : `${s.initial_battery_level}% → ${s.battery_level}%`,
+    s.charge_cost == null ? '-' : `${s.charge_cost.toLocaleString('ko-KR')}원 (${s.charged_kwh}kWh)`, s.has_warning ? (() => {
       const box = createElement('span');
       box.append(status, ' ', badge('경고', 'OVERSTAYED'));
       return box;
     })() : status, dateTime(s.charging_started_at), dateTime(s.charging_completed_at), dateTime(s.vehicle_moved_at)]);
+}
+
+const REPORT_LABELS = { BROKEN: '고장', CABLE: '케이블 손상', BLOCKED: '주차 방해', OTHER: '기타' };
+let chargerById = new Map();
+
+function reportRow(r) {
+  const open = r.report_status === 'OPEN';
+  const actions = createElement('span', 'actions');
+  if (open) {
+    const charger = chargerById.get(r.charger_id);
+    if (charger && charger.charger_status === 'AVAILABLE') {
+      actions.appendChild(actionButton('점검 시작', '', (b) => run(b, `${chargerNames.get(r.charger_id)}을 점검 중으로 바꿀까요?`,
+        '점검 시작', () => fetchApi(`/api/admin/chargers/${r.charger_id}/status`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ charger_status: 'MAINTENANCE' }),
+        }), '점검 중으로 바꿨어요.')));
+    }
+    actions.appendChild(actionButton('처리 완료', 'primary', (b) => run(b, '이 신고를 처리 완료로 바꿀까요? 신고자에게 알림이 가요.',
+      '처리 완료', () => fetchApi(`/api/admin/charger-reports/${r.report_id}/resolve`, { method: 'POST' }),
+      '처리 완료로 바꾸고 신고자에게 알렸어요.')));
+  }
+  return row([dateTime(r.created_at), chargerNames.get(r.charger_id) || r.charger_name,
+    userNames.get(r.user_id) || `#${r.user_id}`, REPORT_LABELS[r.report_type] || r.report_type, r.message || '-',
+    badge(open ? '확인 중' : '처리 완료', open ? 'WAITING' : 'FINISHED'), open ? actions : '-']);
 }
 
 function renderSummary(chargers, summary) {
@@ -165,12 +189,15 @@ async function refresh() {
     api('/api/admin/waiting-list'), api('/api/admin/charging-sessions').catch(() => null),
     api('/api/admin/vehicle-warnings').catch(() => null), api('/api/admin/no-shows'),
   ]);
+  const reports = await api('/api/admin/charger-reports').catch(() => null);
+  chargerById = new Map(chargers.map((c) => [c.charger_id, c]));
   users.forEach((u) => userNames.set(u.user_id, u.user_name));
   renderSummary(chargers, summary);
   fill('charger-rows', chargers, chargerRow, '충전기가 없어요.', 6);
   fill('reservation-rows', reservations, reservationRow, '오늘 예약이 없어요.', 5);
   fill('waiting-rows', waitings, waitingRow, '오늘 대기가 없어요.', 4);
-  fill('session-rows', sessions || [], sessionRow, sessions ? '충전 기록이 없어요.' : '충전 서비스에 연결할 수 없어요.', 7);
+  fill('session-rows', sessions || [], sessionRow, sessions ? '충전 기록이 없어요.' : '충전 서비스에 연결할 수 없어요.', 8);
+  fill('report-rows', reports || [], reportRow, reports ? '고장 신고가 없어요.' : '충전 서비스에 연결할 수 없어요.', 7);
   const warnCount = new Map();
   (warnings || []).forEach((w) => warnCount.set(w.user_id, (warnCount.get(w.user_id) || 0) + 1));
   fill('penalty-rows', users.map((u) => ({ ...u, warnings: warnCount.get(u.user_id) || 0 })),

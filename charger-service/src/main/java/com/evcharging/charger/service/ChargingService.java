@@ -39,12 +39,13 @@ public class ChargingService {
     private final ReservationClient reservations;
     private final ChargingNotifier notifier;
     private final TxRunner tx;
+    private final Pricing pricing;
     private final Duration fullCharge;
     private final Duration moveGrace;
 
     public ChargingService(ChargingSessionRepository sessions, VehicleWarningRepository warnings,
                            ChargerRepository chargers, ReservationClient reservations, ChargingNotifier notifier,
-                           TxRunner tx,
+                           TxRunner tx, Pricing pricing,
                            @Value("${app.full-charge-seconds}") long fullChargeSeconds,
                            @Value("${app.move-grace-seconds}") long moveGraceSeconds) {
         this.sessions = sessions;
@@ -53,6 +54,7 @@ public class ChargingService {
         this.reservations = reservations;
         this.notifier = notifier;
         this.tx = tx;
+        this.pricing = pricing;
         this.fullCharge = Duration.ofSeconds(fullChargeSeconds);
         this.moveGrace = Duration.ofSeconds(moveGraceSeconds);
     }
@@ -97,7 +99,7 @@ public class ChargingService {
                 }
                 Duration full = charger.isFast() ? fullCharge : fullCharge.multipliedBy(3);
                 ChargingSession s = sessions.saveAndFlush(new ChargingSession(r.reservationId(), charger.getChargerId(),
-                        userId, level, Instant.now(), full, r.endTime().toInstant()));
+                        userId, level, Instant.now(), full, r.endTime().toInstant(), pricing.pricePerKwh(charger)));
                 charger.changeStatus(ChargerStatus.CHARGING);
                 return s.getSessionId();
             });
@@ -239,7 +241,7 @@ public class ChargingService {
 
     private ChargingSessionResponse response(ChargingSession s) {
         return ChargingSessionResponse.of(s, chargerName(s.getChargerId()), Instant.now(), moveGrace,
-                warnings.existsBySessionId(s.getSessionId()));
+                warnings.existsBySessionId(s.getSessionId()), pricing);
     }
 
     private List<ChargingSessionResponse> responses(List<ChargingSession> list) {
@@ -248,7 +250,7 @@ public class ChargingService {
                 .stream().map(VehicleWarning::getSessionId).collect(Collectors.toSet());
         Instant now = Instant.now();
         return list.stream().map(s -> ChargingSessionResponse.of(s, names.get(s.getChargerId()), now, moveGrace,
-                warned.contains(s.getSessionId()))).toList();
+                warned.contains(s.getSessionId()), pricing)).toList();
     }
 
     private Map<Integer, String> chargerNames() {

@@ -20,12 +20,12 @@ public interface WaitingRepository extends JpaRepository<Waiting, Integer> {
 
     long countByWaitingStatus(WaitingStatus status);
 
-    List<Waiting> findByChargerIdAndWaitingStatusAndStartTimeGreaterThanEqual(
-            Integer chargerId, WaitingStatus status, Instant from);
+    List<Waiting> findByStationIdAndChargerTypeAndWaitingStatusAndStartTimeGreaterThanEqual(
+            Integer stationId, String chargerType, WaitingStatus status, Instant from);
 
     /** 먼저 신청한 순서 = waiting_id 순서 */
-    long countByChargerIdAndStartTimeAndWaitingStatusAndWaitingIdLessThanEqual(
-            Integer chargerId, Instant startTime, WaitingStatus status, Integer waitingId);
+    long countByStationIdAndChargerTypeAndStartTimeAndWaitingStatusAndWaitingIdLessThanEqual(
+            Integer stationId, String chargerType, Instant startTime, WaitingStatus status, Integer waitingId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from Waiting w where w.waitingId = :id")
@@ -34,11 +34,12 @@ public interface WaitingRepository extends JpaRepository<Waiting, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select w from Waiting w
-            where w.chargerId = :chargerId and w.startTime = :start
+            where w.stationId = :stationId and w.chargerType = :type and w.startTime = :start
               and w.waitingStatus = com.evcharging.reservation.domain.WaitingStatus.WAITING
             order by w.waitingId
             """)
-    List<Waiting> findQueueForUpdate(@Param("chargerId") Integer chargerId, @Param("start") Instant start);
+    List<Waiting> findQueueForUpdate(@Param("stationId") Integer stationId, @Param("type") String type,
+                                     @Param("start") Instant start);
 
     /** 예약된 칸을 잠그고 예약자를 읽는다. 취소·자동 배정과 동시에 처리되지 않게 한다. */
     @Query(value = """
@@ -50,11 +51,11 @@ public interface WaitingRepository extends JpaRepository<Waiting, Integer> {
     @Modifying
     @Query("""
             update Waiting w set w.waitingStatus = com.evcharging.reservation.domain.WaitingStatus.CANCELLED
-            where w.userId = :userId and w.chargerId = :chargerId and w.startTime = :start
+            where w.userId = :userId and w.stationId = :stationId and w.chargerType = :type and w.startTime = :start
               and w.waitingStatus = com.evcharging.reservation.domain.WaitingStatus.WAITING
             """)
-    void cancelOwn(@Param("userId") Integer userId, @Param("chargerId") Integer chargerId,
-                   @Param("start") Instant start);
+    void cancelOwn(@Param("userId") Integer userId, @Param("stationId") Integer stationId,
+                   @Param("type") String type, @Param("start") Instant start);
 
     @Modifying
     @Query("""

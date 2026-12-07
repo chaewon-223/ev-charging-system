@@ -12,10 +12,12 @@ import org.springframework.stereotype.Service;
 public class AdminChargerService {
     private final ChargerRepository chargers;
     private final TxRunner tx;
+    private final Pricing pricing;
 
-    public AdminChargerService(ChargerRepository chargers, TxRunner tx) {
+    public AdminChargerService(ChargerRepository chargers, TxRunner tx, Pricing pricing) {
         this.chargers = chargers;
         this.tx = tx;
+        this.pricing = pricing;
     }
 
     /** 점검 시작/끝. 차가 있는 충전기(충전 중·이동 대기·미이동)는 바꿀 수 없다. */
@@ -32,7 +34,7 @@ public class AdminChargerService {
                 throw new ApiException(HttpStatus.CONFLICT, "CHARGER_IN_USE", "이용 중인 충전기는 상태를 바꿀 수 없습니다.");
             }
             c.changeStatus(status);
-            return ChargerResponse.of(chargers.saveAndFlush(c));
+            return ChargerResponse.of(chargers.saveAndFlush(c), pricing);
         });
     }
 }

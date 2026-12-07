@@ -46,11 +46,14 @@ public class ChargingSession {
     @Column(name = "vehicle_moved_at", columnDefinition = "datetime")
     private Instant movedAt;
 
+    /** 충전을 시작할 때의 단가 (원/kWh). 단가가 바뀌어도 이 충전의 요금은 그대로. */
+    private Integer pricePerKwh;
+
     protected ChargingSession() {
     }
 
     public ChargingSession(Integer reservationId, Integer chargerId, Integer userId, int initialLevel,
-                           Instant now, Duration fullCharge, Instant reservationEndAt) {
+                           Instant now, Duration fullCharge, Instant reservationEndAt, int pricePerKwh) {
         this.reservationId = reservationId;
         this.chargerId = chargerId;
         this.userId = userId;
@@ -61,6 +64,7 @@ public class ChargingSession {
         // 남은 양에 비례한 시간
         this.estimatedCompletionAt = now.plusMillis(fullCharge.toMillis() * (100 - initialLevel) / 100);
         this.reservationEndAt = reservationEndAt;
+        this.pricePerKwh = pricePerKwh;
     }
 
     /** 지금 배터리 (충전 중이면 시간에 따라 계산) */
@@ -115,4 +119,5 @@ public class ChargingSession {
     public Instant getEstimatedCompletionAt() { return estimatedCompletionAt; }
     public Instant getReservationEndAt() { return reservationEndAt; }
     public Instant getMovedAt() { return movedAt; }
+    public Integer getPricePerKwh() { return pricePerKwh; }
 }

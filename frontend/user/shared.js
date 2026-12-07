@@ -27,10 +27,9 @@ const NAV_ITEMS = [
 ];
 
 const REFRESH_MS = 5000;
-// 충전량(kWh) 환산에 쓰는 가상 배터리 용량. 실제 차량 정보가 없어서 일반적인 전기차 기준으로 가정한다.
-const BATTERY_KWH = 64;
 const el = (id) => document.getElementById(id);
 const chargerNames = new Map(); // charger_id → "충전소 A-01"
+const stationNames = new Map(); // station_id → "충전소"
 let lastNoticeId = null;
 
 function showMessage(target, text) {
@@ -67,10 +66,22 @@ function chargingElapsed(session) {
   return formatDuration(end - new Date(session.charging_started_at));
 }
 
-/** 충전한 양: "+13%p (약 8.3kWh)" */
+/** 충전한 양: "+13%p (8.3kWh)" — kWh는 서버가 가상 배터리 용량으로 계산 */
 function chargedAmount(session) {
-  const points = session.battery_level - session.initial_battery_level;
-  return `+${points}%p (약 ${(points * BATTERY_KWH / 100).toFixed(1)}kWh)`;
+  return `+${session.battery_level - session.initial_battery_level}%p (${session.charged_kwh}kWh)`;
+}
+
+/** 요금: "2,900원" */
+function formatWon(won) {
+  return won == null ? '-' : `${won.toLocaleString('ko-KR')}원`;
+}
+
+/** 대기 이름: 대기 중이면 '충전소 급속 충전기', 배정되면 실제 충전기 */
+function waitingLabel(w) {
+  const time = `${formatDate(w.start_time)} ${formatTime(w.start_time)}~${formatTime(w.end_time)}`;
+  if (w.waiting_status === 'ASSIGNED' || !w.station_id) return slotLabel(w);
+  const station = stationNames.get(w.station_id) || '충전소';
+  return `${station} ${w.charger_type === 'FAST' ? '급속' : '완속'} 충전기 (빈 곳 자동 배정) · ${time}`;
 }
 
 /** 남은 시간: "3분 20초 남음", 지났으면 null */
@@ -166,6 +177,7 @@ async function loadChargerNames() {
   const stations = await fetchApi('/api/stations');
   return Promise.all(stations.map(async (station) => {
     const chargers = await fetchApi(`/api/stations/${station.station_id}/chargers`);
+    stationNames.set(station.station_id, station.station_name);
     chargers.forEach((c) => chargerNames.set(c.charger_id, `${station.station_name} ${c.charger_name}`));
     return { station, chargers };
   }));

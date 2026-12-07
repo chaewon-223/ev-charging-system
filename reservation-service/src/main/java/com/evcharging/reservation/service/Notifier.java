@@ -56,7 +56,9 @@ public class Notifier {
     @Async
     public void waitingRegistered(WaitingResponse w) {
         send("waiting-" + w.waitingId() + "-registered", w.userId(), null, "WAITING_REGISTERED", "대기 신청 완료",
-                slot(w.chargerId(), w.startTime(), w.endTime()) + " 대기 " + w.waitingPosition() + "번으로 신청되었습니다.");
+                ("FAST".equals(w.chargerType()) ? "급속" : "완속") + " 충전기 " + HM.format(w.startTime()) + "~"
+                        + HM.format(w.endTime()) + " 대기 " + w.waitingPosition()
+                        + "번으로 신청되었습니다. 같은 충전소의 같은 종류 충전기 중 하나라도 비면 자동으로 배정돼요.");
     }
 
     @Async

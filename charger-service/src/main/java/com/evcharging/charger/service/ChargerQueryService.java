@@ -19,10 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ChargerQueryService {
     private final StationRepository stationRepository;
     private final ChargerRepository chargerRepository;
+    private final Pricing pricing;
 
-    public ChargerQueryService(StationRepository stationRepository, ChargerRepository chargerRepository) {
+    public ChargerQueryService(StationRepository stationRepository, ChargerRepository chargerRepository,
+                               Pricing pricing) {
         this.stationRepository = stationRepository;
         this.chargerRepository = chargerRepository;
+        this.pricing = pricing;
     }
 
     public List<StationResponse> getStations() {
@@ -41,13 +44,13 @@ public class ChargerQueryService {
     public List<ChargerResponse> getStationChargers(Integer stationId) {
         findStation(stationId);
         return chargerRepository.findByStationIdOrderByChargerIdAsc(stationId).stream()
-                .map(ChargerResponse::of)
+                .map(c -> ChargerResponse.of(c, pricing))
                 .toList();
     }
 
     public ChargerResponse getCharger(Integer chargerId) {
         return chargerRepository.findById(chargerId)
-                .map(ChargerResponse::of)
+                .map(c -> ChargerResponse.of(c, pricing))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CHARGER_NOT_FOUND",
                         "충전기를 찾을 수 없습니다."));
     }
