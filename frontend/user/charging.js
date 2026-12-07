@@ -55,8 +55,14 @@ function viewSession(s) {
   card.append(big, bar, info);
 
   if (s.charging_status === 'CHARGING') {
-    card.appendChild(button('충전 종료', 'primary wide', (e) => act(`/api/charging-sessions/${s.session_id}/stop`, null,
-      '충전을 종료했어요. 차량을 이동해 주세요.', e.currentTarget)));
+    const actions = createElement('div', 'charge-actions');
+    actions.append(
+      button('15분 연장', '', (e) => act(`/api/charging-sessions/${s.session_id}/extend`, null,
+        '15분 연장했어요.', e.currentTarget)),
+      button('충전 종료', 'primary', (e) => act(`/api/charging-sessions/${s.session_id}/stop`, null,
+        '충전을 종료했어요. 차량을 이동해 주세요.', e.currentTarget)),
+    );
+    card.appendChild(actions);
   } else {
     const warn = createElement('p', s.charging_status === 'OVERSTAYED' ? 'warn-box danger' : 'warn-box');
     warn.dataset.field = 'warn';
@@ -82,6 +88,7 @@ function updateSession(s) {
   ];
   if (s.charging_status === 'CHARGING') {
     rows.push(['예상 완료', `${formatClock(s.estimated_completion_at)} (${remaining(s.estimated_completion_at) || '곧 완료'})`]);
+    rows.push(['예약 종료', `${formatClock(s.reservation_end_at)} (${remaining(s.reservation_end_at) || '곧 종료'}) · 이때 충전이 멈춰요`]);
   } else {
     rows.push(['충전 완료', formatClock(s.charging_completed_at)]);
     rows.push(['이동 마감', formatClock(s.move_deadline_at)]);

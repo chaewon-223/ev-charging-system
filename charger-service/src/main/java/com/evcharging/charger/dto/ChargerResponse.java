@@ -9,10 +9,11 @@ public record ChargerResponse(
         String chargerName,
         String chargerType,
         ChargerStatus chargerStatus,
-        Integer pricePerKwh) {
+        Integer pricePerKwh,
+        long fullChargeSeconds) {
 
     public static ChargerResponse of(Charger c, com.evcharging.charger.service.Pricing pricing) {
         return new ChargerResponse(c.getChargerId(), c.getStationId(), c.getChargerName(),
-                c.getChargerType(), c.getChargerStatus(), pricing.pricePerKwh(c));
+                c.getChargerType(), c.getChargerStatus(), pricing.pricePerKwh(c), pricing.fullChargeSeconds(c));
     }
 }

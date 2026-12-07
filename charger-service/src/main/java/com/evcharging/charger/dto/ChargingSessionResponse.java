@@ -22,6 +22,7 @@ public record ChargingSessionResponse(
         OffsetDateTime estimatedCompletionAt,
         OffsetDateTime chargingCompletedAt,
         OffsetDateTime moveDeadlineAt,
+        OffsetDateTime reservationEndAt,
         OffsetDateTime vehicleMovedAt,
         boolean hasWarning,
         double chargedKwh,
@@ -40,7 +41,7 @@ public record ChargingSessionResponse(
         return new ChargingSessionResponse(s.getSessionId(), s.getReservationId(), s.getChargerId(), chargerName,
                 s.getUserId(), s.getInitialBatteryLevel(), level, s.progressAt(now), s.getChargingStatus(),
                 kst(s.getStartedAt()), kst(s.getEstimatedCompletionAt()), kst(s.getCompletedAt()),
-                s.getCompletedAt() == null ? null : kst(s.getCompletedAt().plus(moveGrace)),
+                kst(s.moveDeadline(moveGrace)), kst(s.getReservationEndAt()),
                 kst(s.getMovedAt()), hasWarning, pricing.kwh(points), price,
                 price == null ? null : pricing.cost(points, price));
     }

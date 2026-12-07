@@ -42,6 +42,25 @@ public class ReservationClient {
                 .retrieve().body(Body.class));
     }
 
+    public Reservation extend(Integer reservationId, Integer userId) {
+        return call(() -> client.post().uri("/internal/reservations/{id}/extend", reservationId)
+                .body(Map.of("user_id", userId)).retrieve().body(Body.class));
+    }
+
+    /** 이 충전기를 from 이후 within 안에 쓰기 시작하는 다음 예약이 있는지. 확인할 수 없으면 없다고 본다. */
+    public boolean hasUpcoming(Integer chargerId, java.time.Instant from, Duration within) {
+        try {
+            Body body = client.get().uri(b -> b.path("/internal/reservations/upcoming")
+                            .queryParam("charger_id", chargerId)
+                            .queryParam("from", from.atOffset(java.time.ZoneOffset.UTC).toString())
+                            .queryParam("within_seconds", within.toSeconds()).build())
+                    .retrieve().body(Body.class);
+            return body != null && body.data() != null;
+        } catch (RestClientException e) {
+            return false;
+        }
+    }
+
     public void finish(Integer reservationId) {
         call(() -> client.post().uri("/internal/reservations/{id}/finish", reservationId).retrieve().body(Body.class));
     }

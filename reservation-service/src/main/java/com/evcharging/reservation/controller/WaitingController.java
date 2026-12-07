@@ -25,7 +25,7 @@ public class WaitingController {
     public ApiResponse<WaitingResponse> register(@RequestHeader(AuthController.USER_HEADER) Integer userId,
                                                  @RequestBody ReservationRequest request) {
         return ApiResponse.ok("대기 신청이 완료되었습니다.",
-                service.register(new ReservationRequest(userId, request.chargerId(), request.startTime())));
+                service.register(request.withUser(userId)));
     }
 
     @PostMapping("/{waitingId}/cancel")

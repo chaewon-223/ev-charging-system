@@ -19,6 +19,11 @@ public class ReservationController {
         this.visits = visits;
     }
 
+    @GetMapping("/policy")
+    public ApiResponse<PolicyResponse> policy() {
+        return ApiResponse.ok("예약 규칙을 조회했습니다.", service.policy());
+    }
+
     @GetMapping("/quota")
     public ApiResponse<QuotaResponse> quota(@RequestHeader(AuthController.USER_HEADER) Integer userId) {
         return ApiResponse.ok("남은 예약 횟수를 조회했습니다.", service.getQuota(userId));
@@ -40,7 +45,7 @@ public class ReservationController {
     public ApiResponse<ReservationResponse> create(@RequestHeader(AuthController.USER_HEADER) Integer userId,
                                                    @RequestBody ReservationRequest request) {
         return ApiResponse.ok("예약이 완료되었습니다.",
-                service.create(new ReservationRequest(userId, request.chargerId(), request.startTime())));
+                service.create(request.withUser(userId)));
     }
 
     /** 충전 화면용: 지금 처리할 예약 (없으면 data가 null) */

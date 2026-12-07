@@ -79,14 +79,33 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
             @Param("statuses") Collection<ReservationStatus> statuses,
             @Param("from") Instant from, @Param("to") Instant to);
 
-    /** 같은 충전기·시간이 이미 있으면 DB 제약조건 오류가 난다. */
+    /** 칸 하나 차지. 같은 충전기·시간이나 같은 사람·시간이 이미 있으면 DB 제약조건 오류가 난다. */
     @Modifying
     @Query(value = """
             insert into reservation_slots (charger_id, start_time, reservation_id, user_id)
-            select charger_id, start_time, reservation_id, user_id
-            from reservations where reservation_id = :id
+            values (:chargerId, :start, :reservationId, :userId)
             """, nativeQuery = true)
-    void occupySlot(@Param("id") Integer id);
+    void occupyChunk(@Param("chargerId") Integer chargerId, @Param("start") Instant start,
+                     @Param("reservationId") Integer reservationId, @Param("userId") Integer userId);
+
+    /** 오늘 쓴 이용 시간(분). 취소한 예약은 빼고, 미방문은 포함. */
+    @Query(value = """
+            select coalesce(sum(timestampdiff(minute, start_time, end_time)), 0) from reservations
+            where user_id = :userId and start_time >= :from and start_time < :to
+              and reservation_status <> 'CANCELLED'
+            """, nativeQuery = true)
+    long sumDailyMinutes(@Param("userId") Integer userId, @Param("from") Instant from, @Param("to") Instant to);
+
+    /** 충전이 끝난 뒤 곧 이 충전기를 쓸 다음 예약 */
+    @Query("""
+            select r from Reservation r
+            where r.chargerId = :chargerId and r.startTime >= :from and r.startTime <= :to
+              and r.reservationStatus in (com.evcharging.reservation.domain.ReservationStatus.CONFIRMED,
+                                          com.evcharging.reservation.domain.ReservationStatus.CHECKED_IN)
+            order by r.startTime
+            """)
+    List<Reservation> findUpcoming(@Param("chargerId") Integer chargerId, @Param("from") Instant from,
+                                   @Param("to") Instant to);
 
     @Modifying
     @Query(value = "delete from reservation_slots where reservation_id = :id", nativeQuery = true)

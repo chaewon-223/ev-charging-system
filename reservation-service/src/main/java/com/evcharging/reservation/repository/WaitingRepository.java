@@ -34,12 +34,13 @@ public interface WaitingRepository extends JpaRepository<Waiting, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select w from Waiting w
-            where w.stationId = :stationId and w.chargerType = :type and w.startTime = :start
+            where w.stationId = :stationId and w.chargerType = :type
+              and w.startTime >= :from and w.startTime < :to
               and w.waitingStatus = com.evcharging.reservation.domain.WaitingStatus.WAITING
-            order by w.waitingId
+            order by w.startTime, w.waitingId
             """)
     List<Waiting> findQueueForUpdate(@Param("stationId") Integer stationId, @Param("type") String type,
-                                     @Param("start") Instant start);
+                                     @Param("from") Instant from, @Param("to") Instant to);
 
     /** 예약된 칸을 잠그고 예약자를 읽는다. 취소·자동 배정과 동시에 처리되지 않게 한다. */
     @Query(value = """

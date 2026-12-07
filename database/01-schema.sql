@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS charging_sessions (
     reservation_end_at      DATETIME    NOT NULL,
     vehicle_moved_at        DATETIME    NULL,
     price_per_kwh           INT         NULL,
+    move_deadline_at        DATETIME    NULL,
     created_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at              DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (session_id),
@@ -80,6 +81,12 @@ SET @sql := IF(@has = 0, 'ALTER TABLE charging_sessions ADD COLUMN price_per_kwh
 PREPARE add_price FROM @sql;
 EXECUTE add_price;
 DEALLOCATE PREPARE add_price;
+
+SET @has := (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'charger_db' AND table_name = 'charging_sessions' AND column_name = 'move_deadline_at');
+SET @sql := IF(@has = 0, 'ALTER TABLE charging_sessions ADD COLUMN move_deadline_at DATETIME NULL AFTER price_per_kwh', 'SELECT 1');
+PREPARE add_deadline FROM @sql;
+EXECUTE add_deadline;
+DEALLOCATE PREPARE add_deadline;
 
 -- 손님 고장 신고. report_status: OPEN / RESOLVED
 CREATE TABLE IF NOT EXISTS charger_reports (
@@ -158,6 +165,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     reservation_status VARCHAR(30) NOT NULL,
     checked_in_at      DATETIME    NULL,
     cancelled_at       DATETIME    NULL,
+    no_show_base_at    DATETIME    NULL,
     created_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (reservation_id),
@@ -166,14 +174,15 @@ CREATE TABLE IF NOT EXISTS reservations (
     CONSTRAINT fk_reservations_user FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
 
--- 활성 예약만 들어 있는 표. 동시에 요청해도 DB가 중복을 막는다.
+-- 활성 예약이 차지한 칸(기본 15분)마다 한 줄. 동시에 요청해도 DB가 중복을 막는다.
+-- 예약 하나가 여러 칸을 차지할 수 있다 (예: 45분 = 3줄).
 CREATE TABLE IF NOT EXISTS reservation_slots (
     charger_id     INT      NOT NULL,
     start_time     DATETIME NOT NULL,
     reservation_id INT      NOT NULL,
     user_id        INT      NOT NULL,
     PRIMARY KEY (charger_id, start_time),
-    UNIQUE KEY uk_slots_reservation (reservation_id),
+    KEY idx_slots_reservation (reservation_id),
     UNIQUE KEY uk_slots_user_time (user_id, start_time),
     CONSTRAINT fk_slots_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (reservation_id),
     CONSTRAINT fk_slots_user FOREIGN KEY (user_id) REFERENCES users (user_id)
@@ -187,6 +196,17 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
     created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (token_hash)
 );
+
+SET @has := (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'reservation_db' AND table_name = 'reservations' AND column_name = 'no_show_base_at');
+SET @sql := IF(@has = 0, 'ALTER TABLE reservations ADD COLUMN no_show_base_at DATETIME NULL AFTER cancelled_at', 'SELECT 1');
+PREPARE add_noshow_base FROM @sql;
+EXECUTE add_noshow_base;
+DEALLOCATE PREPARE add_noshow_base;
+SET @has := (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = 'reservation_db' AND table_name = 'reservation_slots' AND index_name = 'idx_slots_reservation');
+SET @sql := IF(@has = 0, 'ALTER TABLE reservation_slots ADD KEY idx_slots_reservation (reservation_id), DROP INDEX uk_slots_reservation', 'SELECT 1');
+PREPARE multi_slots FROM @sql;
+EXECUTE multi_slots;
+DEALLOCATE PREPARE multi_slots;
 
 -- 즐겨찾는 충전소
 CREATE TABLE IF NOT EXISTS user_favorites (

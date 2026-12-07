@@ -42,12 +42,14 @@ public class ChargingService {
     private final Pricing pricing;
     private final Duration fullCharge;
     private final Duration moveGrace;
+    private final Duration nextMoveGrace;
 
     public ChargingService(ChargingSessionRepository sessions, VehicleWarningRepository warnings,
                            ChargerRepository chargers, ReservationClient reservations, ChargingNotifier notifier,
                            TxRunner tx, Pricing pricing,
                            @Value("${app.full-charge-seconds}") long fullChargeSeconds,
-                           @Value("${app.move-grace-seconds}") long moveGraceSeconds) {
+                           @Value("${app.move-grace-seconds}") long moveGraceSeconds,
+                           @Value("${app.next-move-grace-seconds}") long nextMoveGraceSeconds) {
         this.sessions = sessions;
         this.warnings = warnings;
         this.chargers = chargers;
@@ -57,6 +59,7 @@ public class ChargingService {
         this.pricing = pricing;
         this.fullCharge = Duration.ofSeconds(fullChargeSeconds);
         this.moveGrace = Duration.ofSeconds(moveGraceSeconds);
+        this.nextMoveGrace = Duration.ofSeconds(nextMoveGraceSeconds);
     }
 
     public ChargingSessionResponse start(Integer userId, StartChargingRequest request) {
@@ -133,7 +136,23 @@ public class ChargingService {
             return s;
         });
         notifyCompleted(done);
-        return response(done);
+        return response(sessions.findById(sessionId).orElse(done));
+    }
+
+    /** 충전 중 15분 연장: 예약 서비스가 다음 칸이 비었는지 확인하고 늘려 준다 */
+    public ChargingSessionResponse extend(Integer userId, Integer sessionId) {
+        ChargingSession s = sessions.findById(sessionId).filter(x -> x.getUserId().equals(userId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "충전 기록을 찾을 수 없습니다."));
+        if (s.getChargingStatus() != ChargingStatus.CHARGING) {
+            throw conflict("INVALID_CHARGING_STATUS", "충전 중일 때만 연장할 수 있어요.");
+        }
+        ReservationClient.Reservation r = reservations.extend(s.getReservationId(), userId);
+        ChargingSession updated = tx.run(() -> {
+            ChargingSession locked = sessions.findByIdForUpdate(sessionId).orElseThrow();
+            locked.extendReservationEnd(r.endTime().toInstant());
+            return sessions.saveAndFlush(locked);
+        });
+        return response(updated);
     }
 
     public ChargingSessionResponse move(Integer userId, Integer sessionId) {
@@ -200,7 +219,7 @@ public class ChargingService {
             try {
                 ChargingSession late = tx.run(() -> sessions.findByIdForUpdate(id)
                         .filter(s -> s.getChargingStatus() == ChargingStatus.COMPLETED
-                                && !Instant.now().isBefore(s.getCompletedAt().plus(moveGrace)))
+                                && !Instant.now().isBefore(s.moveDeadline(moveGrace)))
                         .map(this::overstayLocked).orElse(null));
                 if (late != null) {
                     notifier.overstayed(late, chargerName(late.getChargerId()));
@@ -230,8 +249,21 @@ public class ChargingService {
         return s;
     }
 
+    /**
+     * 충전이 끝나면 이동 마감을 정하고 알린다.
+     * 바로 뒤에 다음 예약이 있으면 마감을 짧게(next-move-grace) 해서 다음 사람의 시간을 지킨다.
+     */
     private void notifyCompleted(ChargingSession s) {
-        notifier.completed(s, chargerName(s.getChargerId()), s.getCompletedAt().plus(moveGrace));
+        boolean next = reservations.hasUpcoming(s.getChargerId(), s.getCompletedAt(), moveGrace);
+        Instant deadline = s.getCompletedAt().plus(next && nextMoveGrace.compareTo(moveGrace) < 0 ? nextMoveGrace : moveGrace);
+        tx.run(() -> {
+            sessions.findByIdForUpdate(s.getSessionId()).ifPresent(locked -> {
+                locked.setMoveDeadline(deadline);
+                sessions.saveAndFlush(locked);
+            });
+            return null;
+        });
+        notifier.completed(s, chargerName(s.getChargerId()), deadline);
     }
 
     private ChargingSession lockOwn(Integer sessionId, Integer userId) {

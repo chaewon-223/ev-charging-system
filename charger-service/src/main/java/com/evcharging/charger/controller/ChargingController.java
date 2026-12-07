@@ -42,6 +42,12 @@ public class ChargingController {
         return ApiResponse.ok("충전을 종료했습니다. 차량을 이동해 주세요.", service.stop(userId, sessionId));
     }
 
+    @PostMapping("/{sessionId}/extend")
+    public ApiResponse<ChargingSessionResponse> extend(@RequestHeader(USER) Integer userId,
+                                                       @PathVariable("sessionId") Integer sessionId) {
+        return ApiResponse.ok("15분 연장했어요.", service.extend(userId, sessionId));
+    }
+
     @PostMapping("/{sessionId}/move")
     public ApiResponse<ChargingSessionResponse> move(@RequestHeader(USER) Integer userId,
                                                      @PathVariable("sessionId") Integer sessionId) {

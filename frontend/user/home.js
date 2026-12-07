@@ -13,7 +13,7 @@ async function refreshHome() {
   const noShows = reservations.filter((r) => r.reservation_status === 'NO_SHOW').length;
   const warnings = sessions ? sessions.filter((s) => s.has_warning).length : '?';
   el('sum-penalty').textContent = `미방문 ${noShows} · 미이동 ${warnings}`;
-  el('sum-quota').textContent = `${quota.remaining_reservations} / ${quota.max_daily_reservations}회`;
+  el('sum-quota').textContent = `${quota.remaining_reservations}/${quota.max_daily_reservations}회 · ${quota.remaining_minutes}분`;
   el('sum-waiting').textContent = `${waitings.filter((w) => w.waiting_status === 'WAITING').length}건`;
 
   const now = new Date();

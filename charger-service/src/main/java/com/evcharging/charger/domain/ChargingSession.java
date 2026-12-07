@@ -49,6 +49,10 @@ public class ChargingSession {
     /** 충전을 시작할 때의 단가 (원/kWh). 단가가 바뀌어도 이 충전의 요금은 그대로. */
     private Integer pricePerKwh;
 
+    /** 차량 이동 마감. 바로 뒤에 다음 예약이 있으면 짧아진다. */
+    @Column(name = "move_deadline_at", columnDefinition = "datetime")
+    private Instant moveDeadlineAt;
+
     protected ChargingSession() {
     }
 
@@ -97,6 +101,21 @@ public class ChargingSession {
         this.batteryLevel = levelAt(now);
         this.chargingStatus = ChargingStatus.COMPLETED;
         this.completedAt = now;
+    }
+
+    public void setMoveDeadline(Instant deadline) {
+        this.moveDeadlineAt = deadline;
+    }
+
+    /** 이동 마감 (저장된 값이 없으면 완료 시각 + 기본 유예) */
+    public Instant moveDeadline(Duration defaultGrace) {
+        if (moveDeadlineAt != null) return moveDeadlineAt;
+        return completedAt == null ? null : completedAt.plus(defaultGrace);
+    }
+
+    /** 예약을 연장하면 예약 종료 시각을 늦춘다 (그때까지 충전 계속) */
+    public void extendReservationEnd(Instant newEnd) {
+        this.reservationEndAt = newEnd;
     }
 
     public void overstay() {

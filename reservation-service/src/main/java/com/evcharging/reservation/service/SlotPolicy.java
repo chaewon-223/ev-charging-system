@@ -33,6 +33,17 @@ public class SlotPolicy {
     public Instant dayStart() { return today().atStartOfDay(KST).toInstant(); }
     public Instant dayEnd() { return today().plusDays(1).atStartOfDay(KST).toInstant(); }
     public Instant endOf(Instant start) { return start.plus(length); }
+    public Duration length() { return length; }
+    public long slotMinutes() { return length.toMinutes(); }
+
+    /** 예약이 차지하는 칸들의 시작 시각 (예: 45분 예약 = 칸 3개) */
+    public List<Instant> chunkStarts(Instant start, Instant end) {
+        List<Instant> list = new ArrayList<>();
+        for (Instant s = start; s.isBefore(end); s = s.plus(length)) {
+            list.add(s);
+        }
+        return list;
+    }
 
     /** 오늘이고, 아직 시작하지 않았고, 칸의 시작 시각과 정확히 맞아야 한다. */
     public boolean isBookable(Instant start) {

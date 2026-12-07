@@ -11,9 +11,28 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/internal/reservations")
 public class InternalReservationController {
     private final VisitService visits;
+    private final com.evcharging.reservation.service.ReservationService reservations;
 
-    public InternalReservationController(VisitService visits) {
+    public InternalReservationController(VisitService visits,
+                                         com.evcharging.reservation.service.ReservationService reservations) {
         this.visits = visits;
+        this.reservations = reservations;
+    }
+
+    /** 충전 중 연장 (충전 서비스가 부른다) */
+    @PostMapping("/{reservationId}/extend")
+    public ApiResponse<ReservationResponse> extend(@PathVariable("reservationId") Integer reservationId,
+                                                   @RequestBody StatusChangeRequest request) {
+        return ApiResponse.ok("예약을 연장했습니다.", reservations.extend(reservationId, request.userId()));
+    }
+
+    /** 이 충전기를 from~(from+within_seconds) 사이에 시작하는 다음 예약 (없으면 data가 null) */
+    @GetMapping("/upcoming")
+    public ApiResponse<ReservationResponse> upcoming(@RequestParam("charger_id") Integer chargerId,
+                                                     @RequestParam("from") java.time.OffsetDateTime from,
+                                                     @RequestParam("within_seconds") long withinSeconds) {
+        return ApiResponse.ok("다음 예약을 조회했습니다.", reservations.upcoming(chargerId, from.toInstant(),
+                from.toInstant().plusSeconds(withinSeconds)).orElse(null));
     }
 
     @GetMapping("/{reservationId}")

@@ -35,6 +35,16 @@
     <h2 id="slot-title"></h2>
     <p class="page-subtitle">시간을 고르세요. 찬 시간이면 같은 종류의 빈 충전기를 알려 드리고, 모두 찼을 때만 대기할 수 있어요.</p>
     <div id="slot-list" class="slot-list"></div>
+    <div id="duration-box" class="duration-box" hidden>
+      <p class="calc">
+        <strong>얼마나 걸릴까?</strong>
+        지금 배터리 <input id="calc-now" type="number" min="0" max="95" step="5" value="20" aria-label="지금 배터리(%)">%
+        → 목표 <input id="calc-target" type="number" min="10" max="100" step="5" value="80" aria-label="목표 배터리(%)">%
+        <span id="calc-result" class="calc-result"></span>
+      </p>
+      <label class="duration-label">이용 시간 <select id="duration-select"></select></label>
+      <p class="hint">충전 중에 바로 다음 시간이 비어 있으면 15분씩 연장할 수 있어요.</p>
+    </div>
     <p id="slot-message" class="message" role="alert" hidden></p>
     <div class="dialog-actions">
       <button id="slot-close" type="button" class="button">닫기</button>

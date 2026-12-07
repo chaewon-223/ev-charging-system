@@ -30,3 +30,5 @@ app:
   battery-kwh: ${BATTERY_KWH:64}
   # 충전이 끝난 뒤 차를 빼야 하는 시간(초). 넘기면 미이동 경고.
   move-grace-seconds: ${MOVE_GRACE_SECONDS:600}
+  # 바로 뒤에 다음 예약이 있으면 차를 빼야 하는 시간(초)을 이만큼으로 줄인다
+  next-move-grace-seconds: ${NEXT_MOVE_GRACE_SECONDS:300}

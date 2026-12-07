@@ -147,3 +147,13 @@ a.button { display: inline-block; text-decoration: none; }
 .form { display: grid; gap: 12px; }
 .form label { display: grid; gap: 4px; font-size: 14px; }
 .form select, .form textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+
+/* 이용 시간 */
+.duration-box { display: grid; gap: 8px; margin: 4px 0 8px; padding: 12px; background: var(--bg); border-radius: 8px; font-size: 14px; }
+.duration-box .calc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.duration-box input { width: 4.5em; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.calc-result { color: var(--accent); font-weight: 600; }
+.duration-label select { font: inherit; padding: 6px 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 8px; }
+.duration-box .hint { margin: 0; color: var(--text-sub); font-size: 12px; }
+.charge-actions { justify-self: stretch; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.charge-actions .button { padding: 10px; font-size: 15px; }

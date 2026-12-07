@@ -11,6 +11,7 @@ import com.evcharging.reservation.exception.ApiException;
 import com.evcharging.reservation.repository.ReservationRepository;
 import com.evcharging.reservation.repository.UserRepository;
 import com.evcharging.reservation.repository.WaitingRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -35,11 +36,12 @@ public class WaitingService {
     private final int maxDaily;
     private final Notifier notifier;
     private final long noShowGraceSeconds;
+    private final BookingRules rules;
 
     public WaitingService(UserRepository users, ReservationRepository reservations, WaitingRepository waitings,
                           ChargerClient chargerClient, SlotPolicy slots, TxRunner tx,
                           @Value("${app.max-daily-reservations}") int maxDaily, Notifier notifier,
-                          @Value("${app.no-show-grace-seconds}") long noShowGraceSeconds) {
+                          @Value("${app.no-show-grace-seconds}") long noShowGraceSeconds, BookingRules rules) {
         this.users = users;
         this.reservations = reservations;
         this.waitings = waitings;
@@ -49,6 +51,7 @@ public class WaitingService {
         this.maxDaily = maxDaily;
         this.notifier = notifier;
         this.noShowGraceSeconds = noShowGraceSeconds;
+        this.rules = rules;
     }
 
     public List<WaitingResponse> getUserWaitings(Integer userId) {
@@ -70,7 +73,8 @@ public class WaitingService {
                 .sorted(java.util.Comparator.comparing(ChargerClient.Charger::chargerId))
                 .toList();
         try {
-            WaitingResponse saved = tx.run(() -> save(request.userId(), chosen, group, start));
+            Duration length = rules.duration(request.durationMinutes(), chosen.type());
+            WaitingResponse saved = tx.run(() -> save(request.userId(), chosen, group, start, length));
             notifier.waitingRegistered(saved);
             return saved;
         } catch (DataIntegrityViolationException e) {
@@ -83,7 +87,7 @@ public class WaitingService {
      * 그 칸들을 모두 잠가서, 동시에 취소가 일어나도 대기와 자동 배정이 꼬이지 않게 한다.
      */
     private WaitingResponse save(Integer userId, ChargerClient.Charger chosen, List<ChargerClient.Charger> group,
-                                 Instant start) {
+                                 Instant start, Duration length) {
         users.findByIdForUpdate(userId).orElseThrow(this::userNotFound);
         if (!slots.isBookable(start)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RESERVATION_TIME",
@@ -99,14 +103,12 @@ public class WaitingService {
                 throw conflict("RESERVATION_CONFLICT", "같은 시간에 내 예약이 있습니다.");
             }
         }
-        Instant end = slots.endOf(start);
+        Instant end = start.plus(length);
+        rules.requireToday(end);
         if (reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, start, end)) {
             throw conflict("RESERVATION_CONFLICT", "같은 시간에 내 예약이 있습니다.");
         }
-        if (reservations.countDaily(userId, slots.dayStart(), slots.dayEnd()) >= maxDaily) {
-            throw conflict("RESERVATION_LIMIT_EXCEEDED",
-                    "하루 예약 가능 횟수(" + maxDaily + "회)를 모두 사용했습니다.");
-        }
+        rules.requireDailyQuota(userId, length.toMinutes(), true);
         return toResponse(waitings.saveAndFlush(
                 new Waiting(userId, chosen.chargerId(), chosen.stationId(), chosen.type(), start, end)));
     }
@@ -126,31 +128,42 @@ public class WaitingService {
     }
 
     /**
-     * 빈 칸을 대기 1순위부터 확인해 배정한다. 칸을 비운 트랜잭션 안에서 호출해야 한다.
-     * 하루 횟수를 다 썼거나 같은 시간에 예약이 있는 사람은 건너뛴다.
+     * 취소·미방문으로 비워진 시간(start~end)에, 같은 충전소·같은 종류를 기다리던 사람을 순서대로 배정한다.
+     * 칸을 비운 트랜잭션 안에서 호출해야 한다. 기다린 시간이 충전기에서 통째로 비어 있어야 배정하고,
+     * 하루 횟수·시간을 다 썼거나 같은 시간에 예약이 있는 사람은 건너뛴다.
      */
-    public Optional<WaitingResponse> assignNext(Integer chargerId, Instant start, Instant end) {
-        // 배정받은 사람이 도착할 시간(미방문 유예 시간)도 남지 않았으면 배정하지 않는다
-        if (!end.isAfter(slots.now().plusSeconds(noShowGraceSeconds))) {
-            return Optional.empty();
-        }
-        // 비워진 충전기와 같은 충전소·같은 종류를 기다리는 사람 중 1순위부터
+    public List<WaitingResponse> assignNext(Integer chargerId, Instant start, Instant end) {
+        List<WaitingResponse> assigned = new java.util.ArrayList<>();
         ChargerClient.Charger freed = chargerClient.fixedInfo(chargerId);
-        for (Waiting w : waitings.findQueueForUpdate(freed.stationId(), freed.type(), start)) {
-            Integer userId = w.getUserId();
-            users.findByIdForUpdate(userId).orElseThrow(this::userNotFound);
-            if (reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, start, end)
-                    || reservations.countDaily(userId, slots.dayStart(), slots.dayEnd()) >= maxDaily) {
+        for (Waiting w : waitings.findQueueForUpdate(freed.stationId(), freed.type(), start, end)) {
+            // 배정받은 사람이 도착할 시간(미방문 유예 시간)도 남지 않았으면 배정하지 않는다
+            if (!w.getEndTime().isAfter(slots.now().plusSeconds(noShowGraceSeconds))) {
                 continue;
             }
-            Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, start, end));
-            reservations.occupySlot(saved.getReservationId());
+            Integer userId = w.getUserId();
+            users.findByIdForUpdate(userId).orElseThrow(this::userNotFound);
+            long minutes = Duration.between(w.getStartTime(), w.getEndTime()).toMinutes();
+            boolean busy = !reservations.findChargerOverlaps(chargerId, ReservationStatus.ACTIVE,
+                    w.getStartTime(), w.getEndTime()).isEmpty();
+            boolean quotaOk;
+            try {
+                rules.requireDailyQuota(userId, minutes, true);
+                quotaOk = true;
+            } catch (ApiException e) {
+                quotaOk = false;
+            }
+            if (busy || !quotaOk
+                    || reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, w.getStartTime(), w.getEndTime())) {
+                continue;
+            }
+            Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, w.getStartTime(), w.getEndTime()));
+            rules.occupy(saved);
             w.assign(saved.getReservationId(), chargerId, slots.now());
             waitings.saveAndFlush(w);
             log.info("대기 자동 배정 waitingId={} reservationId={}", w.getWaitingId(), saved.getReservationId());
-            return Optional.of(WaitingResponse.of(w, null));
+            assigned.add(WaitingResponse.of(w, null));
         }
-        return Optional.empty();
+        return assigned;
     }
 
     @Scheduled(fixedDelay = 10_000)

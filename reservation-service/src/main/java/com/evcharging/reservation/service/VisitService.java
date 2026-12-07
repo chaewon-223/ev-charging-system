@@ -31,11 +31,12 @@ public class VisitService {
     private final SlotPolicy slots;
     private final TxRunner tx;
     private final Notifier notifier;
+    private final com.evcharging.reservation.client.ChargerClient chargerClient;
     private final Duration checkInEarly;
     private final Duration noShowGrace;
 
     public VisitService(ReservationRepository reservations, WaitingService waitingService, SlotPolicy slots,
-                        TxRunner tx, Notifier notifier,
+                        TxRunner tx, Notifier notifier, com.evcharging.reservation.client.ChargerClient chargerClient,
                         @Value("${app.check-in-early-seconds}") long checkInEarlySeconds,
                         @Value("${app.no-show-grace-seconds}") long noShowGraceSeconds) {
         this.reservations = reservations;
@@ -43,6 +44,7 @@ public class VisitService {
         this.slots = slots;
         this.tx = tx;
         this.notifier = notifier;
+        this.chargerClient = chargerClient;
         this.checkInEarly = Duration.ofSeconds(checkInEarlySeconds);
         this.noShowGrace = Duration.ofSeconds(noShowGraceSeconds);
     }
@@ -85,6 +87,20 @@ public class VisitService {
         Instant now = slots.now();
         for (Integer id : reservations.findIdsStartedBefore(ReservationStatus.CONFIRMED, now.minus(noShowGrace))) {
             try {
+                // 앞 차가 아직 충전기에 있으면 내 잘못이 아니니 미방문 시계를 멈춘다
+                Reservation r = reservations.findById(id).orElse(null);
+                if (r != null && chargerOccupied(r.getChargerId())) {
+                    tx.run(() -> {
+                        reservations.findByIdForUpdate(id)
+                                .filter(x -> x.getReservationStatus() == ReservationStatus.CONFIRMED)
+                                .ifPresent(x -> {
+                                    x.holdNoShow(slots.now());
+                                    reservations.saveAndFlush(x);
+                                });
+                        return null;
+                    });
+                    continue;
+                }
                 markNoShow(id);
             } catch (RuntimeException e) {
                 log.warn("미방문 처리 실패 reservationId={}: {}", id, e.getMessage());
@@ -110,14 +126,14 @@ public class VisitService {
             r.changeStatus(ReservationStatus.NO_SHOW);
             reservations.saveAndFlush(r);
             reservations.releaseSlot(id);
-            Optional<WaitingResponse> assigned =
+            List<WaitingResponse> assigned =
                     waitingService.assignNext(r.getChargerId(), r.getStartTime(), r.getEndTime());
-            log.info("미방문 처리 reservationId={} 자동 배정={}", id, assigned.isPresent());
+            log.info("미방문 처리 reservationId={} 자동 배정={}건", id, assigned.size());
             return new NoShow(ReservationResponse.of(r), assigned);
         });
         if (result != null) {
             notifier.noShowCancelled(result.reservation());
-            result.assigned().ifPresent(notifier::waitingAssigned);
+            result.assigned().forEach(notifier::waitingAssigned);
         }
     }
 
@@ -190,6 +206,16 @@ public class VisitService {
         return new ApiException(HttpStatus.CONFLICT, code, message);
     }
 
-    private record NoShow(ReservationResponse reservation, Optional<WaitingResponse> assigned) {
+    /** 충전 중·이동 대기·미이동이면 앞 차가 아직 있는 것. 확인할 수 없으면 비어 있다고 본다. */
+    private boolean chargerOccupied(Integer chargerId) {
+        try {
+            String status = chargerClient.get(chargerId).status();
+            return "CHARGING".equals(status) || "COMPLETED".equals(status) || "OVERSTAYED".equals(status);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private record NoShow(ReservationResponse reservation, List<WaitingResponse> assigned) {
     }
 }

@@ -3,14 +3,17 @@
 
 let openCharger = null;
 let selectedSlot = null;
+let currentSlots = [];
+let policy = null;
+let quota = null;
 let favorites = new Set();
 let allStations = [];
 const filters = { type: 'ALL', availableOnly: false, favoritesOnly: false };
 const stationCards = new Map(); // station_id → { card, open() }
 
 async function refreshQuota() {
-  const quota = await api('/api/reservations/quota');
-  el('quota').textContent = `오늘 남은 예약 ${quota.remaining_reservations} / ${quota.max_daily_reservations}회`;
+  quota = await api('/api/reservations/quota');
+  el('quota').textContent = `오늘 남은 예약 ${quota.remaining_reservations}/${quota.max_daily_reservations}회 · ${quota.remaining_minutes}분`;
 }
 
 /* ---- 시간 선택 ---- */
@@ -26,6 +29,7 @@ async function openSlots(charger) {
 async function loadSlots() {
   const charger = openCharger;
   selectedSlot = null;
+  el('duration-box').hidden = true;
   el('slot-confirm').textContent = '예약하기';
   el('slot-confirm').disabled = true;
   try {
@@ -35,6 +39,7 @@ async function loadSlots() {
       el('slot-list').replaceChildren(createElement('span', 'empty', '오늘 남은 예약 시간이 없어요.'));
       return;
     }
+    currentSlots = slots;
     el('slot-list').replaceChildren(...slots.map(createSlotButton));
   } catch (error) {
     el('slot-list').replaceChildren();
@@ -70,6 +75,7 @@ function createSlotButton(slot) {
   button.addEventListener('click', () => {
     el('slot-list').querySelectorAll('.slot').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
     selectedSlot = slot;
+    showDurations(slot, action);
     el('slot-confirm').textContent = {
       book: '예약하기', other: `${slot.alternative_charger_name}(으)로 예약`, wait: '대기 신청',
     }[action];
@@ -85,7 +91,7 @@ async function confirmSlot() {
   try {
     const chargerId = action === 'other' ? selectedSlot.alternative_charger_id : openCharger.charger_id;
     const saved = await apiPost(action === 'wait' ? '/api/reservations/waiting-list' : '/api/reservations', {
-      charger_id: chargerId, start_time: selectedSlot.start_time,
+      charger_id: chargerId, start_time: selectedSlot.start_time, duration_minutes: Number(el('duration-select').value),
     });
     el('slot-dialog').close();
     showMessage(el('message'), action === 'wait'
@@ -96,6 +102,61 @@ async function confirmSlot() {
     await loadSlots();
   }
   await refreshQuota().catch(() => { /* 다음 주기에 갱신 */ });
+}
+
+/* ---- 이용 시간 ---- */
+// 고를 수 있는 이용 시간: 종류별 최대, 오늘 남은 시간, (이 충전기 예약이면) 이어서 비어 있는 칸까지
+function durationLimit(slot, action) {
+  const step = policy.slot_minutes;
+  let limit = openCharger.charger_type === 'FAST' ? policy.max_fast_minutes : policy.max_slow_minutes;
+  if (quota) limit = Math.min(limit, quota.remaining_minutes);
+  if (action === 'book') {
+    let free = 0;
+    for (let i = currentSlots.indexOf(slot); i < currentSlots.length; i += 1) {
+      const s = currentSlots[i];
+      if (s.slot_status !== 'AVAILABLE' || s.has_my_reservation) break;
+      free += step;
+    }
+    limit = Math.min(limit, free);
+  }
+  return Math.floor(limit / step) * step;
+}
+
+function showDurations(slot, action) {
+  const step = policy.slot_minutes;
+  const limit = durationLimit(slot, action);
+  const select = el('duration-select');
+  const options = [];
+  for (let m = step; m <= limit; m += step) options.push(m);
+  select.replaceChildren(...options.map((m) => {
+    const o = createElement('option', '', m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
+    o.value = m;
+    return o;
+  }));
+  el('duration-box').hidden = options.length === 0;
+  if (options.length === 0) {
+    showMessage(el('slot-message'), '오늘 남은 이용 시간이 없어요.');
+    el('slot-confirm').disabled = true;
+    return;
+  }
+  showMessage(el('slot-message'), '');
+  recommend();
+}
+
+// 지금 배터리 → 목표까지 걸리는 시간을 충전기 속도로 계산해 추천
+function recommend() {
+  if (!openCharger || el('duration-box').hidden) return;
+  const step = policy.slot_minutes;
+  const now = Math.min(95, Math.max(0, Number(el('calc-now').value) || 0));
+  const target = Math.min(100, Math.max(now + 5, Number(el('calc-target').value) || 80));
+  const minutes = Math.ceil(((target - now) / 100) * (openCharger.full_charge_seconds / 60));
+  const wanted = Math.max(step, Math.ceil(minutes / step) * step);
+  const select = el('duration-select');
+  const max = Number(select.options[select.options.length - 1].value);
+  select.value = String(Math.min(wanted, max));
+  el('calc-result').textContent = wanted > max
+    ? `약 ${minutes}분 필요 → 지금은 최대 ${max}분 (충전 중 연장 가능)`
+    : `약 ${minutes}분 필요 → ${wanted}분 추천`;
 }
 
 /* ---- 고장 신고 ---- */
@@ -278,15 +339,19 @@ function renderMap(stations) {
   el('slot-close').addEventListener('click', () => el('slot-dialog').close());
   el('slot-confirm').addEventListener('click', confirmSlot);
   el('report-close').addEventListener('click', () => el('report-dialog').close());
+  el('calc-now').addEventListener('input', recommend);
+  el('calc-target').addEventListener('input', recommend);
   el('report-form').addEventListener('submit', submitReport);
   setupFilters();
   const me = await startPage(refreshQuota);
   if (!me) return;
   try {
-    const [stations, favs] = await Promise.all([
+    const [stations, favs, rules] = await Promise.all([
       loadChargerNames(),
       api('/api/reservations/favorites').catch(() => []),
+      api('/api/reservations/policy'),
     ]);
+    policy = rules;
     allStations = stations;
     favorites = new Set(favs);
     const fast = stations.flatMap((s) => s.chargers).find((c) => c.charger_type === 'FAST');

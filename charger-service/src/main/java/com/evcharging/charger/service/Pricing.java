@@ -10,13 +10,21 @@ public class Pricing {
     private final int fastPerKwh;
     private final int slowPerKwh;
     private final int batteryKwh;
+    private final long fullChargeSeconds;
 
     public Pricing(@Value("${app.price-fast-per-kwh}") int fastPerKwh,
                    @Value("${app.price-slow-per-kwh}") int slowPerKwh,
-                   @Value("${app.battery-kwh}") int batteryKwh) {
+                   @Value("${app.battery-kwh}") int batteryKwh,
+                   @Value("${app.full-charge-seconds:1800}") long fullChargeSeconds) {
         this.fastPerKwh = fastPerKwh;
         this.slowPerKwh = slowPerKwh;
         this.batteryKwh = batteryKwh;
+        this.fullChargeSeconds = fullChargeSeconds;
+    }
+
+    /** 0→100% 걸리는 시간(초). 완속은 급속의 3배 */
+    public long fullChargeSeconds(Charger c) {
+        return c.isFast() ? fullChargeSeconds : fullChargeSeconds * 3;
     }
 
     public int pricePerKwh(Charger c) {

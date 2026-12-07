@@ -32,6 +32,10 @@ public class Reservation {
     @Column(columnDefinition = "datetime")
     private Instant checkedInAt;
 
+    /** 앞 차가 아직 충전기에 있어 미방문 판정을 늦춘 기준 시각 */
+    @Column(columnDefinition = "datetime")
+    private Instant noShowBaseAt;
+
     /** DB가 넣는 생성 시각. 자동 배정된 예약은 배정 시각이 된다. */
     @Column(columnDefinition = "datetime", insertable = false, updatable = false)
     private Instant createdAt;
@@ -62,9 +66,25 @@ public class Reservation {
     }
 
     /** 미방문 기준 시각 = (예약 시작, 예약을 받은 시각) 중 늦은 쪽 + 유예 시간 */
+    /** 미방문 기준 시각 = (예약 시작, 예약을 받은 시각, 앞 차가 빠진 시각) 중 가장 늦은 것 + 유예 시간 */
     public Instant noShowAt(java.time.Duration grace) {
-        Instant base = createdAt != null && createdAt.isAfter(startTime) ? createdAt : startTime;
+        Instant base = startTime;
+        if (createdAt != null && createdAt.isAfter(base)) base = createdAt;
+        if (noShowBaseAt != null && noShowBaseAt.isAfter(base)) base = noShowBaseAt;
         return base.plus(grace);
+    }
+
+    /** 앞 차가 아직 있으면 미방문 시계를 멈춘다 (매번 지금 시각으로 밀어 둠) */
+    public void holdNoShow(Instant now) {
+        this.noShowBaseAt = now;
+    }
+
+    public void extendTo(Instant newEnd) {
+        this.endTime = newEnd;
+    }
+
+    public long minutes() {
+        return java.time.Duration.between(startTime, endTime).toMinutes();
     }
 
     public Integer getReservationId() { return reservationId; }
