@@ -16,6 +16,10 @@ public class Reservation {
     @Column(nullable = false)
     private Integer chargerId;
 
+    /** FAST / SLOW (종류별 하루 이용 시간 계산) */
+    @Column(length = 30)
+    private String chargerType;
+
     @Column(nullable = false, columnDefinition = "datetime")
     private Instant startTime;
 
@@ -43,9 +47,10 @@ public class Reservation {
     protected Reservation() {
     }
 
-    public Reservation(Integer userId, Integer chargerId, Instant startTime, Instant endTime) {
+    public Reservation(Integer userId, Integer chargerId, String chargerType, Instant startTime, Instant endTime) {
         this.userId = userId;
         this.chargerId = chargerId;
+        this.chargerType = chargerType;
         this.startTime = startTime;
         this.endTime = endTime;
         this.reservationStatus = ReservationStatus.CONFIRMED;
@@ -90,6 +95,7 @@ public class Reservation {
     public Integer getReservationId() { return reservationId; }
     public Integer getUserId() { return userId; }
     public Integer getChargerId() { return chargerId; }
+    public String getChargerType() { return chargerType; }
     public Instant getStartTime() { return startTime; }
     public Instant getEndTime() { return endTime; }
     public ReservationStatus getReservationStatus() { return reservationStatus; }

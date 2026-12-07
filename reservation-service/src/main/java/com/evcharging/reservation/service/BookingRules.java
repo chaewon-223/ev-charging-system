@@ -18,23 +18,27 @@ public class BookingRules {
     private final int maxDaily;
     private final int maxFastMinutes;
     private final int maxSlowMinutes;
-    private final int maxDailyMinutes;
+    private final int maxDailyFastMinutes;
+    private final int maxDailySlowMinutes;
 
     public BookingRules(SlotPolicy slots, ReservationRepository reservations,
                         @Value("${app.max-daily-reservations}") int maxDaily,
                         @Value("${app.max-fast-minutes}") int maxFastMinutes,
                         @Value("${app.max-slow-minutes}") int maxSlowMinutes,
-                        @Value("${app.max-daily-minutes}") int maxDailyMinutes) {
+                        @Value("${app.max-daily-fast-minutes}") int maxDailyFastMinutes,
+                        @Value("${app.max-daily-slow-minutes}") int maxDailySlowMinutes) {
         this.slots = slots;
         this.reservations = reservations;
         this.maxDaily = maxDaily;
         this.maxFastMinutes = maxFastMinutes;
         this.maxSlowMinutes = maxSlowMinutes;
-        this.maxDailyMinutes = maxDailyMinutes;
+        this.maxDailyFastMinutes = maxDailyFastMinutes;
+        this.maxDailySlowMinutes = maxDailySlowMinutes;
     }
 
     public PolicyResponse policy() {
-        return new PolicyResponse(slots.slotMinutes(), maxFastMinutes, maxSlowMinutes, maxDaily, maxDailyMinutes);
+        return new PolicyResponse(slots.slotMinutes(), maxFastMinutes, maxSlowMinutes, maxDaily,
+                maxDailyFastMinutes, maxDailySlowMinutes);
     }
 
     public int maxMinutes(String chargerType) {
@@ -55,32 +59,37 @@ public class BookingRules {
         return Duration.ofMinutes(m);
     }
 
-    /** 오늘 안에 끝나야 한다 */
-    public void requireToday(Instant end) {
-        if (end.isAfter(slots.dayEnd())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RESERVATION_TIME", "오늘 안에 끝나는 시간만 예약할 수 있어요.");
-        }
-    }
-
-    /** 하루 횟수·총 시간 (사용자를 잠근 상태에서 부른다). addCount=false 는 연장처럼 횟수는 그대로일 때 */
-    public void requireDailyQuota(Integer userId, long addMinutes, boolean addCount) {
+    /**
+     * 하루 횟수와 종류별 총 시간 (사용자를 잠근 상태에서 부른다). 날짜는 예약 시작 기준이라
+     * 자정을 넘는 완속 예약도 시작한 날에 센다. addCount=false 는 연장처럼 횟수는 그대로일 때.
+     */
+    public void requireDailyQuota(Integer userId, String chargerType, long addMinutes, boolean addCount) {
         if (addCount && reservations.countDaily(userId, slots.dayStart(), slots.dayEnd()) >= maxDaily) {
             throw new ApiException(HttpStatus.CONFLICT, "RESERVATION_LIMIT_EXCEEDED",
                     "하루 예약 가능 횟수(" + maxDaily + "회)를 모두 사용했습니다.");
         }
-        long used = reservations.sumDailyMinutes(userId, slots.dayStart(), slots.dayEnd());
-        if (used + addMinutes > maxDailyMinutes) {
+        long used = usedMinutes(userId, chargerType);
+        int max = maxDailyMinutes(chargerType);
+        if (used + addMinutes > max) {
             throw new ApiException(HttpStatus.CONFLICT, "RESERVATION_LIMIT_EXCEEDED",
-                    "하루 이용 시간(" + maxDailyMinutes + "분)을 넘어요. 오늘 남은 시간: " + Math.max(0, maxDailyMinutes - used) + "분");
+                    typeLabel(chargerType) + " 하루 이용 시간(" + max + "분)을 넘어요. 오늘 남은 시간: "
+                            + Math.max(0, max - used) + "분");
         }
     }
 
-    public long usedMinutes(Integer userId) {
-        return reservations.sumDailyMinutes(userId, slots.dayStart(), slots.dayEnd());
+    public long usedMinutes(Integer userId, String chargerType) {
+        return reservations.sumDailyMinutes(userId, chargerType, slots.dayStart(), slots.dayEnd());
+    }
+
+    public int maxDailyMinutes(String chargerType) {
+        return "FAST".equals(chargerType) ? maxDailyFastMinutes : maxDailySlowMinutes;
+    }
+
+    private static String typeLabel(String chargerType) {
+        return "FAST".equals(chargerType) ? "급속" : "완속";
     }
 
     public int maxDaily() { return maxDaily; }
-    public int maxDailyMinutes() { return maxDailyMinutes; }
 
     /** 예약이 차지하는 칸을 모두 등록 (from 부터: 연장할 때는 늘어난 부분만) */
     public void occupy(Reservation r, Instant from) {

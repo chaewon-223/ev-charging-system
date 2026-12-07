@@ -29,8 +29,9 @@
 - 예약은 오늘 것만 받는다. 날짜 선택 없이 서버가 한국 시간의 오늘로 정하고 손님은 시간만 고른다(특정 날짜로 고정하지 않음). 지난 시간은 예약할 수 없고, DB에는 날짜와 시간을 함께 저장한다.
 - 로그인 있음(아이디·비밀번호, 세션 쿠키 `EV_SESSION`). 패널티(미방문·차량 미이동)가 사람 기준으로 쌓여야 하기 때문. 충전은 시뮬레이션, 과태료는 안내만
 - 관리자는 손님 회원과 따로 환경변수 계정(`ADMIN_USERNAME`/`ADMIN_PASSWORD`, 세션 쿠키 `EV_ADMIN_SESSION`)으로 로그인한다. 관리자 nginx가 `/api/admin/auth/verify`로 확인하고 `X-Admin` 헤더를 넘긴다. 관리자 API는 이 헤더가 없으면 401.
-- 예약 칸은 기본 15분(매시 00·15·30·45분 시작). 예약할 때 이용 시간을 15분 단위로 고른다(급속 최대 60분, 완속 최대 240분). 충전 중 다음 칸이 비면 15분씩 연장.
-- 하루 제한: 3회 + 총 120분 (`MAX_DAILY_RESERVATIONS`, `MAX_DAILY_MINUTES`). 취소하면 돌려주고 미방문은 돌려주지 않는다.
+- 예약 칸은 기본 15분(매시 00·15·30·45분 시작). 예약할 때 이용 시간을 15분 단위로 고른다(급속 최대 60분, 완속 최대 600분). 완속은 자정을 넘겨도 된다(시작은 오늘). 충전 중 다음 칸이 비면 15분씩 연장.
+- 하루 제한: 3회(종류 합산) + 종류별 총 시간 급속 60분·완속 600분 (`MAX_DAILY_RESERVATIONS`, `MAX_DAILY_FAST_MINUTES`, `MAX_DAILY_SLOW_MINUTES`). 날짜는 예약 시작 기준.
+- 충전 시뮬레이션은 실제처럼 0→100% 급속 1시간(`FULL_CHARGE_SECONDS`), 완속 9시간(`SLOW_FULL_CHARGE_SECONDS`). 시연할 때만 `.env`로 줄인다. 취소하면 돌려주고 미방문은 돌려주지 않는다.
 - 충전이 끝나면 차량 이동 유예 10분, 바로 뒤에 다음 예약이 있으면 5분(`NEXT_MOVE_GRACE_SECONDS`). 앞 차가 충전기에 있는 동안 다음 예약자의 미방문 시계는 멈춘다.
 - 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`(분), `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
 - 방문 확인은 예약 시작 전(`CHECK_IN_EARLY_SECONDS`)부터 가능하지만 충전은 예약 시작 시각부터만 가능하다(앞 시간 예약자 보호).

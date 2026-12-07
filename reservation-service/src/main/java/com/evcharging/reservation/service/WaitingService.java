@@ -104,11 +104,10 @@ public class WaitingService {
             }
         }
         Instant end = start.plus(length);
-        rules.requireToday(end);
         if (reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, start, end)) {
             throw conflict("RESERVATION_CONFLICT", "같은 시간에 내 예약이 있습니다.");
         }
-        rules.requireDailyQuota(userId, length.toMinutes(), true);
+        rules.requireDailyQuota(userId, chosen.type(), length.toMinutes(), true);
         return toResponse(waitings.saveAndFlush(
                 new Waiting(userId, chosen.chargerId(), chosen.stationId(), chosen.type(), start, end)));
     }
@@ -147,7 +146,7 @@ public class WaitingService {
                     w.getStartTime(), w.getEndTime()).isEmpty();
             boolean quotaOk;
             try {
-                rules.requireDailyQuota(userId, minutes, true);
+                rules.requireDailyQuota(userId, freed.type(), minutes, true);
                 quotaOk = true;
             } catch (ApiException e) {
                 quotaOk = false;
@@ -156,7 +155,7 @@ public class WaitingService {
                     || reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, w.getStartTime(), w.getEndTime())) {
                 continue;
             }
-            Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, w.getStartTime(), w.getEndTime()));
+            Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, freed.type(), w.getStartTime(), w.getEndTime()));
             rules.occupy(saved);
             w.assign(saved.getReservationId(), chargerId, slots.now());
             waitings.saveAndFlush(w);

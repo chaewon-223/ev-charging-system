@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     reservation_id     INT         NOT NULL AUTO_INCREMENT,
     user_id            INT         NOT NULL,
     charger_id         INT         NOT NULL,
+    charger_type       VARCHAR(30) NULL,
     start_time         DATETIME    NOT NULL,
     end_time           DATETIME    NOT NULL,
     reservation_status VARCHAR(30) NOT NULL,
@@ -207,6 +208,17 @@ SET @sql := IF(@has = 0, 'ALTER TABLE reservation_slots ADD KEY idx_slots_reserv
 PREPARE multi_slots FROM @sql;
 EXECUTE multi_slots;
 DEALLOCATE PREPARE multi_slots;
+
+-- 예약에 충전기 종류(급속/완속)를 저장한다 (종류별 하루 이용 시간 계산). 예전 예약은 충전기 정보로 채운다.
+SET @has := (SELECT COUNT(*) FROM information_schema.columns
+             WHERE table_schema = 'reservation_db' AND table_name = 'reservations' AND column_name = 'charger_type');
+SET @sql := IF(@has = 0, 'ALTER TABLE reservations ADD COLUMN charger_type VARCHAR(30) NULL AFTER charger_id', 'SELECT 1');
+PREPARE add_rtype FROM @sql;
+EXECUTE add_rtype;
+DEALLOCATE PREPARE add_rtype;
+UPDATE reservations r JOIN charger_db.chargers c ON c.charger_id = r.charger_id
+SET r.charger_type = c.charger_type
+WHERE r.charger_type IS NULL;
 
 -- 즐겨찾는 충전소
 CREATE TABLE IF NOT EXISTS user_favorites (

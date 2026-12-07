@@ -88,13 +88,14 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
     void occupyChunk(@Param("chargerId") Integer chargerId, @Param("start") Instant start,
                      @Param("reservationId") Integer reservationId, @Param("userId") Integer userId);
 
-    /** 오늘 쓴 이용 시간(분). 취소한 예약은 빼고, 미방문은 포함. */
+    /** 오늘(시작 기준) 쓴 종류별 이용 시간(분). 취소한 예약은 빼고, 미방문은 포함. */
     @Query(value = """
             select coalesce(sum(timestampdiff(minute, start_time, end_time)), 0) from reservations
-            where user_id = :userId and start_time >= :from and start_time < :to
+            where user_id = :userId and charger_type = :type and start_time >= :from and start_time < :to
               and reservation_status <> 'CANCELLED'
             """, nativeQuery = true)
-    long sumDailyMinutes(@Param("userId") Integer userId, @Param("from") Instant from, @Param("to") Instant to);
+    long sumDailyMinutes(@Param("userId") Integer userId, @Param("type") String type,
+                         @Param("from") Instant from, @Param("to") Instant to);
 
     /** 충전이 끝난 뒤 곧 이 충전기를 쓸 다음 예약 */
     @Query("""

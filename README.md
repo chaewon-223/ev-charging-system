@@ -14,7 +14,9 @@
 ## 팀원 전달 사항
 - **예약 시간이 15분 단위**로 바뀌었어요 (00·15·30·45분 시작)
 - **예약할 때 이용 시간을 고르고**, "지금 배터리 → 목표"를 넣으면 필요한 시간을 추천해요. 충전 중 바로 다음 칸이 비어 있으면 **[15분 연장]**
-- 하루 **3회, 총 2시간**까지 (급속은 한 번에 최대 1시간, 완속 4시간)
+- 충전 시간은 **실제처럼**: 0→100% 급속 1시간, 완속 9시간 (64kWh 배터리 가정)
+- 하루 **3회**, 하루 총 **급속 1시간 · 완속 10시간**. 한 번 예약은 급속 최대 1시간(법 기준), 완속 최대 10시간
+- 완속은 **자정을 넘는 예약**도 돼요 (시작은 오늘, 끝은 다음 날 가능)
 - 뒤에 예약이 있으면 충전 후 **5분 안에** 차량 이동, 앞 차가 안 빠진 동안 뒷사람은 미방문 처리되지 않음
 - **관리자 화면에 로그인이 생겼어요.** http://localhost:8089 → `admin` / `admin1234` (`.env`의 `ADMIN_USERNAME`, `ADMIN_PASSWORD`로 변경)
   - 충전기 점검 시작/끝, 오늘 예약·대기, 관리자 예약 취소, 충전 현황, 회원별 패널티(미방문·차량 미이동)
@@ -52,11 +54,13 @@
 - DB를 완전히 비우려면 `docker compose down -v` (**데이터가 모두 지워짐**)
 - **시연 모드** (몇 분 안에 전체 흐름 보기): `.env`에 아래를 넣고 `docker compose up -d`
   ```
-  RESERVATION_SLOT_MINUTES=2
-  CHECK_IN_EARLY_SECONDS=120
-  NO_SHOW_GRACE_SECONDS=30
+  RESERVATION_SLOT_MINUTES=3
+  CHECK_IN_EARLY_SECONDS=180
+  NO_SHOW_GRACE_SECONDS=45
   FULL_CHARGE_SECONDS=60
+  SLOW_FULL_CHARGE_SECONDS=180
   MOVE_GRACE_SECONDS=30
+  NEXT_MOVE_GRACE_SECONDS=20
   ```
   원래대로 돌리려면 그 줄을 지우고 다시 `docker compose up -d`
 - Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`

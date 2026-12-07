@@ -157,3 +157,4 @@ a.button { display: inline-block; text-decoration: none; }
 .duration-box .hint { margin: 0; color: var(--text-sub); font-size: 12px; }
 .charge-actions { justify-self: stretch; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .charge-actions .button { padding: 10px; font-size: 15px; }
+.summary-item dd.summary-sub { margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text-sub); }

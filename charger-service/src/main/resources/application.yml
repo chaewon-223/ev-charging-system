@@ -22,8 +22,9 @@ spring:
 app:
   reservation-service-url: ${RESERVATION_SERVICE_URL:http://localhost:8002}
   notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8003}
-  # 급속 충전기로 0→100% 걸리는 시간(초). 완속은 3배.
-  full-charge-seconds: ${FULL_CHARGE_SECONDS:1800}
+  # 0→100% 걸리는 시간(초). 64kWh 배터리 기준 급속(약 60kW) 1시간, 완속(약 7kW) 9시간.
+  full-charge-seconds: ${FULL_CHARGE_SECONDS:3600}
+  slow-full-charge-seconds: ${SLOW_FULL_CHARGE_SECONDS:32400}
   # 충전 요금 (원/kWh, 프로젝트용 가상 단가)과 요금 계산에 쓰는 가상 배터리 용량(kWh)
   price-fast-per-kwh: ${PRICE_FAST_PER_KWH:350}
   price-slow-per-kwh: ${PRICE_SLOW_PER_KWH:250}

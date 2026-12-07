@@ -13,7 +13,7 @@ const stationCards = new Map(); // station_id → { card, open() }
 
 async function refreshQuota() {
   quota = await api('/api/reservations/quota');
-  el('quota').textContent = `오늘 남은 예약 ${quota.remaining_reservations}/${quota.max_daily_reservations}회 · ${quota.remaining_minutes}분`;
+  el('quota').textContent = `오늘 남은 예약 ${quota.remaining_reservations}/${quota.max_daily_reservations}회 · 급속 ${formatMinutes(quota.remaining_fast_minutes)} · 완속 ${formatMinutes(quota.remaining_slow_minutes)}`;
 }
 
 /* ---- 시간 선택 ---- */
@@ -109,15 +109,19 @@ async function confirmSlot() {
 function durationLimit(slot, action) {
   const step = policy.slot_minutes;
   let limit = openCharger.charger_type === 'FAST' ? policy.max_fast_minutes : policy.max_slow_minutes;
-  if (quota) limit = Math.min(limit, quota.remaining_minutes);
+  if (quota) {
+    limit = Math.min(limit, openCharger.charger_type === 'FAST' ? quota.remaining_fast_minutes : quota.remaining_slow_minutes);
+  }
   if (action === 'book') {
+    // 오늘 칸 중 이어서 비어 있는 만큼. 오늘 마지막 칸까지 비어 있으면 자정 넘어서도 가능 (서버가 다시 확인)
     let free = 0;
+    let reachedEnd = true;
     for (let i = currentSlots.indexOf(slot); i < currentSlots.length; i += 1) {
       const s = currentSlots[i];
-      if (s.slot_status !== 'AVAILABLE' || s.has_my_reservation) break;
+      if (s.slot_status !== 'AVAILABLE' || s.has_my_reservation) { reachedEnd = false; break; }
       free += step;
     }
-    limit = Math.min(limit, free);
+    if (!reachedEnd) limit = Math.min(limit, free);
   }
   return Math.floor(limit / step) * step;
 }
@@ -129,7 +133,7 @@ function showDurations(slot, action) {
   const options = [];
   for (let m = step; m <= limit; m += step) options.push(m);
   select.replaceChildren(...options.map((m) => {
-    const o = createElement('option', '', m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
+    const o = createElement('option', '', formatMinutes(m));
     o.value = m;
     return o;
   }));

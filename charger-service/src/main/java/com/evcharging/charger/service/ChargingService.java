@@ -100,7 +100,7 @@ public class ChargingService {
                 if (sessions.existsByReservationId(r.reservationId())) {
                     throw conflict("CHARGING_ALREADY_STARTED", "이미 충전을 시작한 예약입니다.");
                 }
-                Duration full = charger.isFast() ? fullCharge : fullCharge.multipliedBy(3);
+                Duration full = Duration.ofSeconds(pricing.fullChargeSeconds(charger));
                 ChargingSession s = sessions.saveAndFlush(new ChargingSession(r.reservationId(), charger.getChargerId(),
                         userId, level, Instant.now(), full, r.endTime().toInstant(), pricing.pricePerKwh(charger)));
                 charger.changeStatus(ChargerStatus.CHARGING);

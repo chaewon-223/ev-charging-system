@@ -60,6 +60,12 @@ function formatDuration(ms) {
   return m > 0 ? `${m}분 ${s}초` : `${s}초`;
 }
 
+/** 90 → "1시간 30분" */
+function formatMinutes(m) {
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${h}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
+}
+
 /** 충전 경과 시간: 충전 중이면 지금까지, 끝났으면 완료 시각까지 */
 function chargingElapsed(session) {
   const end = session.charging_completed_at ? new Date(session.charging_completed_at) : new Date();

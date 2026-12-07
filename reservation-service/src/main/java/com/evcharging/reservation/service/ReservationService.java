@@ -52,9 +52,11 @@ public class ReservationService {
     public QuotaResponse getQuota(Integer userId) {
         requireUser(userId);
         int count = (int) reservations.countDaily(userId, slots.dayStart(), slots.dayEnd());
-        long used = rules.usedMinutes(userId);
+        long fast = rules.usedMinutes(userId, "FAST");
+        long slow = rules.usedMinutes(userId, "SLOW");
         return new QuotaResponse(userId, maxDaily, count, Math.max(0, maxDaily - count),
-                rules.maxDailyMinutes(), used, Math.max(0, rules.maxDailyMinutes() - used));
+                Math.max(0, rules.maxDailyMinutes("FAST") - fast), Math.max(0, rules.maxDailyMinutes("SLOW") - slow),
+                fast, slow);
     }
 
     public PolicyResponse policy() {
@@ -128,15 +130,14 @@ public class ReservationService {
         users.findByIdForUpdate(userId).orElseThrow(this::userNotFound);
         requireBookable(start);
         Instant end = start.plus(length);
-        rules.requireToday(end);
         if (!reservations.findChargerOverlaps(chargerId, ReservationStatus.ACTIVE, start, end).isEmpty()) {
             throw conflict("이미 예약된 시간대입니다.");
         }
         if (reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, start, end)) {
             throw conflict("같은 시간에 다른 예약이 있습니다.");
         }
-        rules.requireDailyQuota(userId, length.toMinutes(), true);
-        Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, start, end));
+        rules.requireDailyQuota(userId, charger.type(), length.toMinutes(), true);
+        Reservation saved = reservations.saveAndFlush(new Reservation(userId, chargerId, charger.type(), start, end));
         rules.occupy(saved);
         // 같은 시간에 걸어 둔 내 대기는 필요 없어졌으니 취소
         waitings.cancelOwn(userId, charger.stationId(), charger.type(), start);
@@ -210,14 +211,13 @@ public class ReservationService {
                     throw new ApiException(HttpStatus.CONFLICT, "EXTEND_LIMIT",
                             ("FAST".equals(type) ? "급속" : "완속") + "은 최대 " + rules.maxMinutes(type) + "분까지만 이용할 수 있어요.");
                 }
-                rules.requireToday(newEnd);
                 if (!reservations.findChargerOverlaps(r.getChargerId(), ReservationStatus.ACTIVE, oldEnd, newEnd).isEmpty()) {
                     throw new ApiException(HttpStatus.CONFLICT, "NEXT_SLOT_TAKEN", "바로 다음 시간에 다른 예약이 있어 연장할 수 없어요.");
                 }
                 if (reservations.existsUserOverlap(userId, ReservationStatus.ACTIVE, oldEnd, newEnd)) {
                     throw conflict("연장하려는 시간에 내 다른 예약이 있어요.");
                 }
-                rules.requireDailyQuota(userId, slots.slotMinutes(), false);
+                rules.requireDailyQuota(userId, type, slots.slotMinutes(), false);
                 r.extendTo(newEnd);
                 reservations.saveAndFlush(r);
                 rules.occupy(r, oldEnd);
