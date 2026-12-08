@@ -84,6 +84,11 @@ public class Reservation {
         this.noShowBaseAt = now;
     }
 
+    /** 충전기 점검으로 같은 충전소·같은 종류의 다른 충전기로 옮긴다 (시간은 그대로) */
+    public void moveTo(Integer newChargerId) {
+        this.chargerId = newChargerId;
+    }
+
     public void extendTo(Instant newEnd) {
         this.endTime = newEnd;
     }

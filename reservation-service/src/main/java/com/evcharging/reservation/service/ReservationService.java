@@ -228,6 +228,79 @@ public class ReservationService {
         }
     }
 
+    /**
+     * 충전기 점검 (충전 서비스가 상태를 MAINTENANCE로 바꾼 뒤 부른다).
+     * 아직 충전을 시작하지 않은 남은 예약(확정·방문 확인)을 같은 충전소·같은 종류에서 그 시간이 빈 충전기로 옮긴다.
+     * 옮길 곳이 없으면 취소한다(취소라서 하루 횟수는 돌아간다). 점검 중인 충전기라 대기자 자동 배정은 하지 않는다.
+     */
+    public MaintenanceResultResponse handleMaintenance(Integer chargerId) {
+        // 다른 서비스 호출은 DB 잠금을 잡기 전에 끝낸다.
+        ChargerClient.Charger target = chargerClient.fixedInfo(chargerId);
+        List<Integer> candidates = chargerClient.stationChargers(target.stationId()).stream()
+                .filter(c -> c.type().equals(target.type()) && !c.isMaintenance() && !c.chargerId().equals(chargerId))
+                .map(ChargerClient.Charger::chargerId)
+                .sorted()
+                .toList();
+        Instant now = slots.now();
+        // 완속은 자정을 넘길 수 있어 이틀 뒤까지 본다
+        List<Integer> affected = reservations.findChargerOverlaps(chargerId, MOVABLE, now, now.plus(Duration.ofDays(2)))
+                .stream()
+                .sorted(java.util.Comparator.comparing(Reservation::getStartTime))
+                .map(Reservation::getReservationId)
+                .toList();
+        int moved = 0;
+        int cancelled = 0;
+        for (Integer id : affected) {
+            Optional<Moved> result;
+            try {
+                result = tx.run(() -> relocate(id, chargerId, candidates, true));
+            } catch (DataIntegrityViolationException e) {
+                // 옮기려던 칸을 그 사이 다른 사람이 잡았다: 취소로 처리
+                result = tx.run(() -> relocate(id, chargerId, candidates, false));
+            }
+            if (result.isEmpty()) {
+                continue;
+            }
+            if (result.get().moved()) {
+                moved++;
+                notifier.reservationMovedForMaintenance(result.get().reservation(), chargerId);
+            } else {
+                cancelled++;
+                notifier.reservationCancelledForMaintenance(result.get().reservation());
+            }
+        }
+        return new MaintenanceResultResponse(moved, cancelled);
+    }
+
+    private static final java.util.Set<ReservationStatus> MOVABLE =
+            java.util.Set.of(ReservationStatus.CONFIRMED, ReservationStatus.CHECKED_IN);
+
+    /** 예약 하나를 빈 충전기로 옮기거나(tryMove) 취소한다. 그 사이 상태가 바뀌었으면 건너뛴다. */
+    private Optional<Moved> relocate(Integer reservationId, Integer chargerId, List<Integer> candidates, boolean tryMove) {
+        Reservation r = reservations.findByIdForUpdate(reservationId).orElseThrow();
+        if (!r.getChargerId().equals(chargerId) || !MOVABLE.contains(r.getReservationStatus())
+                || !r.getEndTime().isAfter(slots.now())) {
+            return Optional.empty();
+        }
+        reservations.releaseSlot(reservationId);
+        if (tryMove) {
+            for (Integer other : candidates) {
+                if (reservations.findChargerOverlaps(other, ReservationStatus.ACTIVE, r.getStartTime(), r.getEndTime()).isEmpty()) {
+                    r.moveTo(other);
+                    reservations.saveAndFlush(r);
+                    rules.occupy(r);
+                    return Optional.of(new Moved(ReservationResponse.of(r), true));
+                }
+            }
+        }
+        r.cancel(slots.now());
+        reservations.saveAndFlush(r);
+        return Optional.of(new Moved(ReservationResponse.of(r), false));
+    }
+
+    private record Moved(ReservationResponse reservation, boolean moved) {
+    }
+
     /** 이 충전기를 곧 쓸 다음 예약이 있는지 (충전 서비스가 차량 이동 시간을 정할 때) */
     public java.util.Optional<ReservationResponse> upcoming(Integer chargerId, Instant from, Instant to) {
         return reservations.findUpcoming(chargerId, from, to).stream().findFirst().map(ReservationResponse::of);

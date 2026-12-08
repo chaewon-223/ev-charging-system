@@ -38,6 +38,7 @@
 - 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`(분), `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
 - 방문 확인은 예약 시작 전(`CHECK_IN_EARLY_SECONDS`)부터 가능하지만 충전은 예약 시작 시각부터만 가능하다(앞 시간 예약자 보호).
 - 손님 nginx 포트는 기본 127.0.0.1에만 연다(`FRONTEND_BIND`). Windows에서 0.0.0.0으로 열면 wslrelay가 같은 포트를 중복으로 잡아 요청이 끊긴다.
+- 충전기 점검 시작: charger-service가 상태를 MAINTENANCE로 먼저 바꾼 뒤 reservation-service `/internal/reservations/chargers/{id}/maintenance`를 부른다. 충전을 시작하지 않은 남은 예약(확정·방문 확인)은 같은 충전소·같은 종류의 그 시간이 빈 충전기로 옮기고, 없으면 취소한다(횟수 돌려줌, 대기자 배정 안 함). 둘 다 손님에게 알림. 예약 서비스 연결 실패 시 점검은 유지하고 관리자에게 직접 취소하라고 안내한다.
 - 충전 시작은 charger-service가 충전 기록을 만든 뒤 reservation-service `/internal/reservations/{id}/start-charging`을 부르고, 실패하면 충전 기록을 지워 되돌린다(보상 처리). `/internal/...` 경로는 nginx에 연결하지 않는다.
 - 로그인 확인은 손님 nginx의 `auth_request`가 reservation-service `/api/auth/verify`로 하고, 서비스에는 `X-User-Id` 헤더만 넘긴다. 사용자별 API는 이 헤더로만 사용자를 정하고 요청 본문·쿼리의 user_id는 받지 않는다.
 - 시연용 계정 usera·userb·userc(비밀번호 `DEMO_PASSWORD`, 기본 1234)는 예전 사용자 A·B·C(user_id 1~3)와 같다.
@@ -59,7 +60,7 @@
 - charging_status: CHARGING, COMPLETED, OVERSTAYED, FINISHED
 
 ## 현재 상태
-- 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션(경과 시간·충전량·진행률 표시)·차량 이동·미이동 경고(패널티), 예약하기 화면 충전소 지도(Leaflet+OpenStreetMap, `stations.latitude/longitude`), 알림, 관리자 로그인·관리 화면(충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
+- 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림·도움말), 도움말(FAQ: 정책 숫자는 `/api/reservations/policy`·`/api/chargers/policy`에서 받아 표시), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션(경과 시간·충전량·진행률 표시)·차량 이동·미이동 경고(패널티), 예약하기 화면 충전소 지도(Leaflet+OpenStreetMap, `stations.latitude/longitude`), 알림, 관리자 로그인·관리 화면(처리 필요 상자, 오늘 통계(충전량·요금·충전소별 예약률·시간대별 예약 수, 화면에서 계산), 마지막 갱신 시각·연결 상태, 점검 시 남은 예약 옮기기·취소, 충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
 - 남은 것(여유 있으면): 대기 방식 개선(같은 유형 충전기가 모두 찼을 때만 대기), 관리자 충전소 관리
 - Kubernetes 배포는 사용자가 나중에 직접 진행한다. 먼저 만들거나 제안하지 않는다.
 

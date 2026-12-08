@@ -56,3 +56,43 @@ section { scroll-margin-top: 70px; }
 .login-card .message { margin-top: 12px; }
 .demo-hint { margin: 16px 0 0; color: var(--text-sub); font-size: 12px; text-align: center; }
 .actions { display: inline-flex; gap: 6px; }
+
+/* 확인창: 줄바꿈(\n)을 그대로 보여 준다 (점검 시 영향받는 예약 안내) */
+.confirm-text { white-space: pre-line; }
+
+/* 마지막 갱신 시각·연결 상태 */
+.title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.refresh-status { margin: 0; color: var(--text-sub); font-size: 13px; }
+.refresh-status.warn { color: #8a6100; }
+.refresh-status.error { padding: 6px 10px; border-radius: 8px; background: #fde8e8; color: #a12626; font-weight: 600; }
+
+/* 처리 필요 */
+.todo { margin: 0 0 16px; padding: 14px 16px; background: #fff7e6; border: 1px solid #f0d08a; border-radius: 12px; }
+.todo h2 { margin: 0 0 8px; font-size: 15px; color: #8a6100; }
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.todo-item { display: inline-block; padding: 6px 12px; border-radius: 8px; background: var(--card); border: 1px solid #f0d08a;
+  color: var(--text); text-decoration: none; font-size: 14px; }
+.todo-item:hover { border-color: #8a6100; }
+.todo-item strong { color: #a12626; }
+
+/* 통계: 충전소별 예약률 막대 (한 가지 색, 값은 글자색으로 옆에) */
+.meter { display: inline-flex; align-items: center; gap: 8px; min-width: 160px; }
+.meter-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.meter-bar { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+.meter-value { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 통계: 시간대별 예약 수 (막대 하나 = 1시간, 바닥에 붙고 위쪽만 둥글게) */
+.hour-chart-wrap { padding: 16px 16px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.hour-chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(24, minmax(16px, 1fr));
+  gap: 2px; min-width: 480px; }
+.hour-col { position: relative; display: grid; grid-template-rows: 18px 140px 18px; outline: none; }
+.hour-value { font-size: 12px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+.hour-plot { position: relative; border-bottom: 1px solid var(--line); }
+.hour-bar { position: absolute; left: 15%; right: 15%; bottom: 0; border-radius: 4px 4px 0 0; background: var(--accent); opacity: 0.75; }
+.hour-col.now .hour-bar { opacity: 1; }
+.hour-col.now .hour-label { color: var(--accent); font-weight: 700; }
+.hour-label { font-size: 11px; color: var(--text-sub); text-align: center; white-space: nowrap; }
+.hour-col:hover .hour-plot, .hour-col:focus-visible .hour-plot { background: var(--bg); }
+.hour-col:hover::after, .hour-col:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; top: -6px;
+  transform: translate(-50%, -100%); padding: 4px 8px; border-radius: 6px; background: #1f2933; color: #fff; font-size: 12px;
+  white-space: nowrap; pointer-events: none; z-index: 2; }

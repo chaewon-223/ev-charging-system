@@ -79,28 +79,59 @@ function actionButton(label, className, onClick, disabled) {
   return b;
 }
 
+// done: 완료 문구, 또는 서버 응답(data)을 받아 문구를 만드는 함수
 async function run(button, question, okLabel, request, done) {
   if (question && !(await askConfirm(question, okLabel))) return;
   button.disabled = true;
   try {
-    await request();
-    showMessage(done);
+    const result = await request();
+    showMessage(typeof done === 'function' ? done(result) : done);
   } catch (error) {
     showMessage(error.message);
   }
   await refresh().catch(() => { /* 다음 주기 */ });
 }
 
+/* ---- 점검 ---- */
+let todayReservations = [];
+
+function changeChargerStatus(chargerId, status) {
+  return fetchApi(`/api/admin/chargers/${chargerId}/status`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ charger_status: status }),
+  });
+}
+
+/** 이 충전기의 아직 충전을 시작하지 않은 남은 예약 (점검하면 옮기거나 취소된다) */
+function pendingReservations(chargerId) {
+  const now = new Date();
+  return todayReservations.filter((r) => r.charger_id === chargerId
+    && ['CONFIRMED', 'CHECKED_IN'].includes(r.reservation_status) && new Date(r.end_time) > now);
+}
+
+function maintenanceDone(result) {
+  if (!result.reservations_handled) {
+    return '점검 중으로 바꿨지만 예약 서비스에 연결하지 못해 남은 예약은 그대로예요. 오늘 예약 표에서 직접 취소해 주세요.';
+  }
+  const parts = [];
+  if (result.moved_reservations) parts.push(`예약 ${result.moved_reservations}건은 다른 충전기로 옮겼어요`);
+  if (result.cancelled_reservations) parts.push(`${result.cancelled_reservations}건은 옮길 곳이 없어 취소했어요`);
+  return parts.length ? `점검 중으로 바꿨어요. ${parts.join(', ')} (손님에게 알림이 갔어요).` : '점검 중으로 바꿨어요.';
+}
+
+function startMaintenance(button, chargerId) {
+  const count = pendingReservations(chargerId).length;
+  const question = `${chargerNames.get(chargerId)}을 점검 중으로 바꿀까요?`
+    + (count ? `\n남은 예약 ${count}건은 같은 충전소의 같은 종류 빈 충전기로 옮기고, 옮길 곳이 없으면 취소해요. 손님에게 알림이 가요.` : '');
+  return run(button, question, '점검 시작', () => changeChargerStatus(chargerId, 'MAINTENANCE'), maintenanceDone);
+}
+
 /* ---- 표 ---- */
 function chargerRow(c) {
   const inUse = !['AVAILABLE', 'MAINTENANCE'].includes(c.charger_status);
   const toMaintenance = c.charger_status !== 'MAINTENANCE';
-  const button = actionButton(toMaintenance ? '점검 시작' : '점검 끝', toMaintenance ? '' : 'primary', (b) => run(b,
-    toMaintenance ? `${c.station_name} ${c.charger_name}을 점검 중으로 바꿀까요?` : null, '점검 시작',
-    () => fetchApi(`/api/admin/chargers/${c.charger_id}/status`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ charger_status: toMaintenance ? 'MAINTENANCE' : 'AVAILABLE' }),
-    }), toMaintenance ? '점검 중으로 바꿨어요.' : '이용 가능으로 바꿨어요.'), inUse);
+  const button = actionButton(toMaintenance ? '점검 시작' : '점검 끝', toMaintenance ? '' : 'primary', (b) => (toMaintenance
+    ? startMaintenance(b, c.charger_id)
+    : run(b, null, '', () => changeChargerStatus(c.charger_id, 'AVAILABLE'), '이용 가능으로 바꿨어요.')), inUse);
   if (inUse) button.title = '차가 있는 충전기는 바꿀 수 없어요';
   return row([c.charger_id, c.station_name, c.charger_name, chargerTypeLabel(c), createStatusBadge(c.charger_status), button]);
 }
@@ -143,10 +174,7 @@ function reportRow(r) {
   if (open) {
     const charger = chargerById.get(r.charger_id);
     if (charger && charger.charger_status === 'AVAILABLE') {
-      actions.appendChild(actionButton('점검 시작', '', (b) => run(b, `${chargerNames.get(r.charger_id)}을 점검 중으로 바꿀까요?`,
-        '점검 시작', () => fetchApi(`/api/admin/chargers/${r.charger_id}/status`, {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ charger_status: 'MAINTENANCE' }),
-        }), '점검 중으로 바꿨어요.')));
+      actions.appendChild(actionButton('점검 시작', '', (b) => startMaintenance(b, r.charger_id)));
     }
     actions.appendChild(actionButton('처리 완료', 'primary', (b) => run(b, '이 신고를 처리 완료로 바꿀까요? 신고자에게 알림이 가요.',
       '처리 완료', () => fetchApi(`/api/admin/charger-reports/${r.report_id}/resolve`, { method: 'POST' }),
@@ -190,7 +218,10 @@ async function refresh() {
     api('/api/admin/vehicle-warnings').catch(() => null), api('/api/admin/no-shows'),
   ]);
   const reports = await api('/api/admin/charger-reports').catch(() => null);
+  todayReservations = reservations;
   chargerById = new Map(chargers.map((c) => [c.charger_id, c]));
+  renderTodo(reservations, sessions, reports);
+  renderStats(chargers, reservations, sessions);
   users.forEach((u) => userNames.set(u.user_id, u.user_name));
   renderSummary(chargers, summary);
   fill('charger-rows', chargers, chargerRow, '충전기가 없어요.', 6);
@@ -206,6 +237,159 @@ async function refresh() {
     `${r.user_name} (${r.username})`]), '미방문 기록이 없어요.', 3);
   fill('warning-rows', warnings || [], (w) => row([dateTime(w.created_at), chargerNames.get(w.charger_id) || w.charger_name,
     userNames.get(w.user_id) || `#${w.user_id}`, w.message]), '미이동 경고가 없어요.', 4);
+  // 충전 서비스(충전 현황·경고·고장 신고)가 멈추면 나머지는 보이되 알려 준다
+  return sessions && reports && warnings ? [] : ['충전 서비스'];
+}
+
+/* ---- 오늘 통계: 이미 받은 데이터로 화면에서 계산한다 ----
+ * 예약: /api/admin/reservations (오늘 시작하는 예약 전부, 취소·미방문 포함)
+ * 충전: /api/admin/charging-sessions (최근 50건) 중 오늘 시작한 것. 하루 50건이 넘으면 일부가 빠진다. */
+function kstHour(iso) {
+  return Number(new Date(iso).toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23' }));
+}
+
+function kstDayRange() {
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }); // 2026-12-09
+  const start = new Date(`${day}T00:00:00+09:00`);
+  return [start, new Date(start.getTime() + 86400000)];
+}
+
+function won(n) {
+  return `${Math.round(n).toLocaleString('ko-KR')}원`;
+}
+
+function kwh(n) {
+  return `${(Math.round(n * 10) / 10).toLocaleString('ko-KR')}kWh`;
+}
+
+function percent(part, whole) {
+  return whole ? Math.round((part / whole) * 1000) / 10 : 0;
+}
+
+function renderStats(chargers, reservations, sessions) {
+  const [dayStart, dayEnd] = kstDayRange();
+  const booked = reservations.filter((r) => r.reservation_status !== 'CANCELLED');
+  const todaySessions = (sessions || []).filter((s) => {
+    const t = new Date(s.charging_started_at);
+    return t >= dayStart && t < dayEnd;
+  });
+  const sum = (list, key) => list.reduce((acc, item) => acc + (item[key] || 0), 0);
+  const cancelled = reservations.length - booked.length;
+  const noShows = booked.filter((r) => r.reservation_status === 'NO_SHOW').length;
+
+  const snapshot = JSON.stringify([chargers.map((c) => [c.charger_id, c.station_id]), reservations, todaySessions, kstHour(new Date())]);
+  if (rendered.stats === snapshot) return;
+  rendered.stats = snapshot;
+
+  // 요약 숫자
+  const tiles = [
+    ['오늘 충전량', sessions ? kwh(sum(todaySessions, 'charged_kwh')) : '-'],
+    ['충전 요금 합계', sessions ? won(sum(todaySessions, 'charge_cost')) : '-'],
+    ['충전 건수', sessions ? `${todaySessions.length}건` : '-'],
+    ['예약 (취소 제외)', `${booked.length}건`],
+    ['취소', `${cancelled}건`],
+    ['미방문률', `${percent(noShows, booked.length)}%`],
+  ];
+  el('stats-summary').replaceChildren(...tiles.map(([label, value]) => {
+    const box = createElement('div', 'summary-item');
+    box.append(createElement('dt', '', label), createElement('dd', '', value));
+    return box;
+  }));
+
+  // 충전소별: 예약된 시간은 오늘 안에 걸친 부분만 센다 (자정을 넘는 완속)
+  const stationOf = new Map(chargers.map((c) => [c.charger_id, c.station_id]));
+  const stations = [...new Map(chargers.map((c) => [c.station_id, c.station_name])).entries()];
+  const rows = stations.map(([stationId, name]) => {
+    const count = chargers.filter((c) => c.station_id === stationId).length;
+    const mine = booked.filter((r) => stationOf.get(r.charger_id) === stationId);
+    const minutes = mine.reduce((acc, r) => {
+      const s = Math.max(new Date(r.start_time), dayStart);
+      const e = Math.min(new Date(r.end_time), dayEnd);
+      return acc + Math.max(0, (e - s) / 60000);
+    }, 0);
+    const charged = todaySessions.filter((s) => stationOf.get(s.charger_id) === stationId);
+    return { name, reservations: mine.length, minutes, rate: percent(minutes, count * 1440),
+      sessions: charged.length, kwh: sum(charged, 'charged_kwh'), cost: sum(charged, 'charge_cost') };
+  });
+  fill('station-stat-rows', rows, (r) => {
+    // 막대는 0~100% 실제 비율 (가장 높은 충전소에 맞추면 작은 값도 꽉 차 보여 오해를 산다)
+    const meter = createElement('span', 'meter');
+    const bar = createElement('span', 'meter-bar');
+    bar.style.width = r.rate > 0 ? `max(3px, ${r.rate}%)` : '0';
+    meter.append(createElement('span', 'meter-track'), createElement('span', 'meter-value', `${r.rate}%`));
+    meter.firstChild.appendChild(bar);
+    return row([r.name, `${r.reservations}건`, formatHours(r.minutes), meter,
+      sessions ? `${r.sessions}건` : '-', sessions ? kwh(r.kwh) : '-', sessions ? won(r.cost) : '-']);
+  }, '충전소가 없어요.', 7);
+
+  // 시간대별 예약 수 (막대 하나 = 1시간). 가장 많은 시간대와 지금 시간대만 숫자를 붙인다.
+  const byHour = Array.from({ length: 24 }, () => 0);
+  booked.forEach((r) => { byHour[kstHour(r.start_time)] += 1; });
+  const peak = Math.max(...byHour);
+  const nowHour = kstHour(new Date());
+  el('hour-chart').replaceChildren(...byHour.map((n, hour) => {
+    const li = createElement('li', hour === nowHour ? 'hour-col now' : 'hour-col');
+    li.tabIndex = 0;
+    li.dataset.tip = `${hour}시 · ${n}건`;
+    li.setAttribute('aria-label', `${hour}시 ${n}건${hour === nowHour ? ' (지금)' : ''}`);
+    const bar = createElement('span', 'hour-bar');
+    bar.style.height = peak ? `${(n / peak) * 100}%` : '0';
+    const label = (n > 0 && n === peak) || (hour === nowHour && n > 0) ? `${n}` : '';
+    li.append(createElement('span', 'hour-value', label), createElement('span', 'hour-plot'),
+      createElement('span', 'hour-label', hour % 3 === 0 ? `${hour}시` : ''));
+    li.children[1].appendChild(bar);
+    return li;
+  }));
+}
+
+/** 90 → "1시간 30분" */
+function formatHours(minutes) {
+  const m = Math.round(minutes);
+  const h = Math.floor(m / 60);
+  return h ? `${h}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
+}
+
+/* ---- 처리 필요: 관리자가 바로 손대야 하는 일. 없으면 숨긴다 ---- */
+function renderTodo(reservations, sessions, reports) {
+  const now = new Date();
+  const items = [
+    [(reports || []).filter((r) => r.report_status === 'OPEN').length, '확인 중인 고장 신고', '#reports'],
+    [(sessions || []).filter((s) => s.charging_status === 'OVERSTAYED').length, '차량 미이동', '#sessions'],
+    [reservations.filter((r) => r.reservation_status === 'CONFIRMED' && new Date(r.start_time) <= now).length,
+      '시작했는데 방문 확인 전인 예약', '#reservations'],
+  ].filter(([count]) => count > 0);
+  el('todo').hidden = items.length === 0;
+  el('todo-list').replaceChildren(...items.map(([count, label, href]) => {
+    const link = createElement('a', 'todo-item');
+    link.href = href;
+    link.append(createElement('strong', '', `${count}건`), ` ${label}`);
+    const li = createElement('li');
+    li.appendChild(link);
+    return li;
+  }));
+}
+
+/* ---- 마지막 갱신 시각과 연결 상태 ---- */
+let lastSuccess = null;
+
+function clock(date) {
+  return date.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+}
+
+async function refreshWithStatus() {
+  const status = el('refresh-status');
+  try {
+    const down = await refresh();
+    lastSuccess = new Date();
+    status.className = down.length ? 'refresh-status warn' : 'refresh-status';
+    status.textContent = down.length
+      ? `⚠ ${down.join(', ')}에 연결할 수 없어 일부 표가 비어 있어요 · 마지막 갱신 ${clock(lastSuccess)}`
+      : `5초마다 자동 갱신 · 마지막 갱신 ${clock(lastSuccess)}`;
+  } catch (error) {
+    status.className = 'refresh-status error';
+    status.textContent = `⚠ 서버에 연결할 수 없어요 (${error.message}) · `
+      + (lastSuccess ? `화면은 ${clock(lastSuccess)} 기준이에요. 다시 시도 중…` : '다시 시도 중…');
+  }
 }
 
 (async () => {
@@ -220,7 +404,7 @@ async function refresh() {
     await fetchApi('/api/admin/auth/logout', { method: 'POST' }).catch(() => { /* 이미 풀림 */ });
     location.replace('/admin/login.html');
   });
-  await refresh().catch((error) => showMessage(error.message));
-  setInterval(() => { if (!document.hidden) refresh().catch((error) => showMessage(error.message)); }, 5000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().catch(() => {}); });
+  await refreshWithStatus();
+  setInterval(() => { if (!document.hidden) refreshWithStatus(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshWithStatus(); });
 })();

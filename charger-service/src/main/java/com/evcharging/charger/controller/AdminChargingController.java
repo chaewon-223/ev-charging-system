@@ -50,7 +50,7 @@ public class AdminChargingController {
     }
 
     @PatchMapping("/chargers/{chargerId}/status")
-    public ApiResponse<ChargerResponse> changeStatus(@RequestHeader(value = ADMIN, required = false) String admin,
+    public ApiResponse<ChargerStatusChangeResponse> changeStatus(@RequestHeader(value = ADMIN, required = false) String admin,
                                                      @PathVariable("chargerId") Integer chargerId,
                                                      @RequestBody ChargerStatusRequest request) {
         requireAdmin(admin);

@@ -61,6 +61,27 @@ public class ReservationClient {
         }
     }
 
+    /** 충전기 점검: 남은 예약을 다른 충전기로 옮기거나 취소하게 한다. 연결이 안 되면 예외. */
+    public MaintenanceResult handleMaintenance(Integer chargerId) {
+        try {
+            MaintenanceBody body = client.post().uri("/internal/reservations/chargers/{id}/maintenance", chargerId)
+                    .retrieve().body(MaintenanceBody.class);
+            if (body == null || body.data() == null) {
+                throw unavailable();
+            }
+            return body.data();
+        } catch (RestClientException e) {
+            throw unavailable();
+        }
+    }
+
+    private record MaintenanceBody(MaintenanceResult data) {
+    }
+
+    public record MaintenanceResult(@JsonProperty("moved_reservations") int moved,
+                                    @JsonProperty("cancelled_reservations") int cancelled) {
+    }
+
     public void finish(Integer reservationId) {
         call(() -> client.post().uri("/internal/reservations/{id}/finish", reservationId).retrieve().body(Body.class));
     }

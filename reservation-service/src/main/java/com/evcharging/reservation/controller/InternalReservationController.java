@@ -26,6 +26,13 @@ public class InternalReservationController {
         return ApiResponse.ok("예약을 연장했습니다.", reservations.extend(reservationId, request.userId()));
     }
 
+    /** 충전기 점검: 남은 예약을 다른 충전기로 옮기거나 취소한다 (충전 서비스가 부른다) */
+    @PostMapping("/chargers/{chargerId}/maintenance")
+    public ApiResponse<com.evcharging.reservation.dto.MaintenanceResultResponse> maintenance(
+            @PathVariable("chargerId") Integer chargerId) {
+        return ApiResponse.ok("점검 충전기의 예약을 처리했습니다.", reservations.handleMaintenance(chargerId));
+    }
+
     /** 이 충전기를 from~(from+within_seconds) 사이에 시작하는 다음 예약 (없으면 data가 null) */
     @GetMapping("/upcoming")
     public ApiResponse<ReservationResponse> upcoming(@RequestParam("charger_id") Integer chargerId,
