@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.evcharging.charger.controller.ChargerController;
+import com.evcharging.charger.controller.ChargingPolicyController;
 import com.evcharging.charger.controller.StationController;
 import com.evcharging.charger.domain.Charger;
 import com.evcharging.charger.domain.ChargerStatus;
@@ -22,8 +23,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {StationController.class, ChargerController.class},
-        properties = {"app.price-fast-per-kwh=350", "app.price-slow-per-kwh=250", "app.battery-kwh=64"})
+@WebMvcTest(controllers = {StationController.class, ChargerController.class, ChargingPolicyController.class},
+        properties = {"app.price-fast-per-kwh=350", "app.price-slow-per-kwh=250", "app.battery-kwh=64",
+                "app.full-charge-seconds=60", "app.move-grace-seconds=30", "app.next-move-grace-seconds=20"})
 @Import({ChargerQueryService.class, com.evcharging.charger.service.Pricing.class})
 class ChargerApiTest {
     @Autowired MockMvc mvc;
@@ -66,6 +68,17 @@ class ChargerApiTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error_code").value("CHARGER_NOT_FOUND"));
+    }
+
+    @Test
+    void 충전_규칙은_환경변수_값을_snake_case로_준다() throws Exception {
+        mvc.perform(get("/api/chargers/policy"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fast_price_per_kwh").value(350))
+                .andExpect(jsonPath("$.data.fast_full_charge_seconds").value(60))
+                .andExpect(jsonPath("$.data.slow_full_charge_seconds").value(32400))
+                .andExpect(jsonPath("$.data.move_grace_seconds").value(30))
+                .andExpect(jsonPath("$.data.next_move_grace_seconds").value(20));
     }
 
     @Test

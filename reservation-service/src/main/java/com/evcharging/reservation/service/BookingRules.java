@@ -20,13 +20,17 @@ public class BookingRules {
     private final int maxSlowMinutes;
     private final int maxDailyFastMinutes;
     private final int maxDailySlowMinutes;
+    private final long checkInEarlySeconds;
+    private final long noShowGraceSeconds;
 
     public BookingRules(SlotPolicy slots, ReservationRepository reservations,
                         @Value("${app.max-daily-reservations}") int maxDaily,
                         @Value("${app.max-fast-minutes}") int maxFastMinutes,
                         @Value("${app.max-slow-minutes}") int maxSlowMinutes,
                         @Value("${app.max-daily-fast-minutes}") int maxDailyFastMinutes,
-                        @Value("${app.max-daily-slow-minutes}") int maxDailySlowMinutes) {
+                        @Value("${app.max-daily-slow-minutes}") int maxDailySlowMinutes,
+                        @Value("${app.check-in-early-seconds}") long checkInEarlySeconds,
+                        @Value("${app.no-show-grace-seconds}") long noShowGraceSeconds) {
         this.slots = slots;
         this.reservations = reservations;
         this.maxDaily = maxDaily;
@@ -34,11 +38,13 @@ public class BookingRules {
         this.maxSlowMinutes = maxSlowMinutes;
         this.maxDailyFastMinutes = maxDailyFastMinutes;
         this.maxDailySlowMinutes = maxDailySlowMinutes;
+        this.checkInEarlySeconds = checkInEarlySeconds;
+        this.noShowGraceSeconds = noShowGraceSeconds;
     }
 
     public PolicyResponse policy() {
         return new PolicyResponse(slots.slotMinutes(), maxFastMinutes, maxSlowMinutes, maxDaily,
-                maxDailyFastMinutes, maxDailySlowMinutes);
+                maxDailyFastMinutes, maxDailySlowMinutes, checkInEarlySeconds, noShowGraceSeconds);
     }
 
     public int maxMinutes(String chargerType) {

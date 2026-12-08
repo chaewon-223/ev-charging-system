@@ -5,8 +5,8 @@
 .quota { color: var(--accent); font-weight: 600; }
 .empty { color: var(--text-sub); }
 
-/* 상단 메뉴 */
-.top-bar { background: var(--card); border-bottom: 1px solid var(--line); }
+/* 상단 메뉴: 스크롤해도 위에 붙어 있다. 지도(z-index 0)·알림 안내(10)보다 위, 확인창(top layer)보다 아래 */
+.top-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
 .top-bar-inner { max-width: 720px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap;
   align-items: center; gap: 8px 16px; }
 .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
@@ -19,6 +19,15 @@
   font-size: 12px; line-height: 18px; text-align: center; }
 .account { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .account-name { color: var(--text-sub); }
+
+/* 휴대폰 폭: 1줄 로고·계정, 2줄 메뉴(한 줄로 두고 옆으로 밀어서 보기). 고정된 바가 화면을 덜 가리게 한다. */
+@media (max-width: 640px) {
+  .top-bar-inner { padding: 8px 12px 6px; gap: 6px 12px; }
+  .account { margin-left: auto; font-size: 13px; }
+  .main-nav { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-link { flex: none; padding: 5px 9px; }
+}
 
 /* 버튼 */
 .button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
@@ -158,3 +167,17 @@ a.button { display: inline-block; text-decoration: none; }
 .charge-actions { justify-self: stretch; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .charge-actions .button { padding: 10px; font-size: 15px; }
 .summary-item dd.summary-sub { margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text-sub); }
+
+/* 도움말(FAQ) */
+.faq-list { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.faq-item + .faq-item { border-top: 1px solid var(--line); }
+.faq-item summary { padding: 14px 16px; font-weight: 600; cursor: pointer; list-style: none;
+  display: flex; justify-content: space-between; gap: 12px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; color: var(--text-sub); font-weight: 400; }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item summary:hover { background: var(--bg); }
+.faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.faq-item p, .faq-item ul { margin: 0 16px 12px; font-size: 14px; line-height: 1.6; }
+.faq-item ul { padding-left: 20px; }
+.faq-item b { color: var(--accent); }

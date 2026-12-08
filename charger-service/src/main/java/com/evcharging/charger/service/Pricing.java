@@ -34,6 +34,12 @@ public class Pricing {
         return c.isFast() ? fastPerKwh : slowPerKwh;
     }
 
+    public int fastPerKwh() { return fastPerKwh; }
+    public int slowPerKwh() { return slowPerKwh; }
+    public int batteryKwh() { return batteryKwh; }
+    public long fastFullChargeSeconds() { return fullChargeSeconds; }
+    public long slowFullChargeSeconds() { return slowFullChargeSeconds; }
+
     /** 배터리 %p → kWh (소수 첫째 자리) */
     public double kwh(int percentPoints) {
         return Math.round(percentPoints * batteryKwh / 10.0) / 10.0;

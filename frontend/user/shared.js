@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   ['/user/charging.html', '충전'],
   ['/user/my.html', '내 예약'],
   ['/user/notifications.html', '알림'],
+  ['/user/faq.html', '도움말'],
 ];
 
 const REFRESH_MS = 5000;

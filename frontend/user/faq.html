@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>도움말 | 전기차 충전기 예약</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/user/user.css">
+</head>
+<body>
+  <div id="top-bar"></div>
+
+  <main class="page-main">
+    <h1 class="page-title">도움말</h1>
+    <p class="page-subtitle">자주 묻는 질문이에요. 시간과 요금은 지금 서버에 설정된 값이에요.</p>
+    <p id="message" class="message" role="status" hidden></p>
+
+    <!-- 숫자는 data-p(정책 이름)·data-unit(sec, min, won, num)으로 faq.js가 채운다 -->
+    <h2>예약</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>언제 예약할 수 있나요?</summary>
+        <p><strong>오늘</strong> 이용할 시간만 예약할 수 있어요. 날짜는 고르지 않고 시간만 고르면 돼요.</p>
+        <p>예약은 <b data-p="slot_minutes" data-unit="min">-</b> 단위로 시작하고, 이미 지난 시간은 예약할 수 없어요.
+          완속 충전기는 오늘 시작하면 자정을 넘겨서 끝나도 괜찮아요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>하루에 몇 번, 얼마나 오래 쓸 수 있나요?</summary>
+        <ul>
+          <li>하루 <b data-p="max_daily_reservations" data-unit="num">-</b>회까지 예약할 수 있어요 (급속·완속 합쳐서).</li>
+          <li>하루 총 이용 시간은 급속 <b data-p="max_daily_fast_minutes" data-unit="min">-</b>,
+            완속 <b data-p="max_daily_slow_minutes" data-unit="min">-</b>까지예요.</li>
+          <li>한 번 예약할 때는 급속 최대 <b data-p="max_fast_minutes" data-unit="min">-</b>,
+            완속 최대 <b data-p="max_slow_minutes" data-unit="min">-</b>까지 고를 수 있어요.</li>
+        </ul>
+        <p>남은 횟수와 시간은 홈과 예약하기 화면 위쪽에서 볼 수 있어요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>얼마나 예약해야 할지 모르겠어요.</summary>
+        <p>예약 창에서 지금 배터리와 목표 배터리를 넣으면 필요한 시간을 추천해 줘요.
+          0→100% 충전에는 급속 약 <b data-p="fast_full_charge_seconds" data-unit="sec">-</b>,
+          완속 약 <b data-p="slow_full_charge_seconds" data-unit="sec">-</b>이 걸려요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>예약을 취소하면 횟수가 돌아오나요?</summary>
+        <p>네. <strong>시작 전인 예약</strong>은 [내 예약]에서 취소할 수 있고, 취소하면 횟수와 시간이 돌아와요.
+          예약 시간이 시작된 뒤에는 취소할 수 없어요.</p>
+        <p>미방문으로 자동 취소된 예약은 횟수가 돌아오지 않아요.</p>
+      </details>
+    </div>
+
+    <h2>대기</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>원하는 시간이 꽉 찼어요.</summary>
+        <p>같은 충전소의 같은 종류(급속 또는 완속) 충전기가 그 시간에 <strong>모두</strong> 예약돼 있으면 대기 신청을 할 수 있어요.
+          빈 충전기가 하나라도 있으면 대기 대신 그 충전기를 알려 드려요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>대기하면 어떻게 되나요?</summary>
+        <p>앞사람이 취소하거나 미방문으로 자리가 비면 대기 순서대로 <strong>자동으로 예약</strong>돼요.
+          배정되면 알림이 오니, 알림을 받으면 늦지 않게 방문 확인을 해 주세요.</p>
+        <p>대기 순번은 [내 예약]에서 볼 수 있고, 언제든 대기를 취소할 수 있어요.
+          시간이 지나도록 배정되지 않은 대기는 자동으로 만료돼요.</p>
+      </details>
+    </div>
+
+    <h2>방문과 충전</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>도착하면 무엇을 해야 하나요?</summary>
+        <p>[충전] 메뉴에서 <strong>방문 확인</strong>을 눌러 주세요. 예약 시작
+          <b data-p="check_in_early_seconds" data-unit="sec">-</b> 전부터 누를 수 있어요.</p>
+        <p>충전은 앞 시간 예약자를 위해 <strong>내 예약 시작 시각부터</strong> 시작할 수 있어요.
+          충전을 시작할 때 지금 배터리(%)를 입력하면 진행률과 요금이 계산돼요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>늦으면 어떻게 되나요? (미방문)</summary>
+        <p>예약 시작 후 <b data-p="no_show_grace_seconds" data-unit="sec">-</b> 안에 방문 확인을 하지 않으면
+          <strong>미방문으로 자동 취소</strong>되고, 자리는 대기자에게 넘어가요. 미방문은 패널티로 기록되고 횟수도 돌아오지 않아요.</p>
+        <p>앞 차가 아직 충전기를 비우지 않았다면, 그동안은 미방문으로 처리되지 않아요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>충전 시간을 늘릴 수 있나요?</summary>
+        <p>충전 중에 바로 다음 시간이 비어 있으면 [충전] 화면에서 <b data-p="slot_minutes" data-unit="min">-</b>씩 연장할 수 있어요.
+          한 번 예약할 수 있는 최대 시간과 하루 이용 시간은 넘을 수 없어요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>충전이 끝나면 무엇을 해야 하나요?</summary>
+        <p>충전을 끝낸 뒤 <b data-p="move_grace_seconds" data-unit="sec">-</b> 안에 차를 빼고 <strong>[차량 이동 완료]</strong>를 눌러 주세요.
+          바로 뒤에 다음 예약이 있으면 <b data-p="next_move_grace_seconds" data-unit="sec">-</b> 안에 빼야 해요.</p>
+        <p>시간 안에 이동하지 않으면 <strong>차량 미이동 경고</strong>가 패널티로 기록되고 알림이 가요.
+          실제 충전소에서는 충전을 마친 차를 계속 세워 두면 충전 방해로 과태료가 나올 수 있어요. 이 사이트에서는 안내만 해요.</p>
+      </details>
+    </div>
+
+    <h2>요금과 패널티</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>요금은 얼마인가요?</summary>
+        <p>충전한 양(kWh)만큼 계산해요. 급속 <b data-p="fast_price_per_kwh" data-unit="won">-</b>/kWh,
+          완속 <b data-p="slow_price_per_kwh" data-unit="won">-</b>/kWh예요.
+          충전한 양은 배터리 <b data-p="battery_kwh" data-unit="num">-</b>kWh 차량을 기준으로 계산해요.</p>
+        <p>프로젝트용 가상 요금이라 실제로 결제되지는 않아요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>패널티는 어디서 보나요?</summary>
+        <p>홈의 <strong>패널티 누적</strong>에서 미방문 횟수와 차량 미이동 횟수를 볼 수 있어요.
+          자세한 기록은 [내 예약]의 예약·충전 기록에 표시돼요.</p>
+      </details>
+    </div>
+
+    <h2>그 밖에</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>충전기가 고장 났어요.</summary>
+        <p>[예약하기]에서 해당 충전기의 <strong>고장 신고</strong>를 눌러 주세요. 관리자가 확인해 처리하면 알림이 와요.
+          처리 상태는 [내 예약]의 고장 신고에서 볼 수 있어요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>자주 가는 충전소를 쉽게 찾고 싶어요.</summary>
+        <p>[예약하기]에서 충전소 옆 ☆를 누르면 즐겨찾기가 돼요. [즐겨찾기만]을 켜면 즐겨찾기한 충전소만 보여요.
+          [길찾기]를 누르면 지도 앱으로 길을 안내해요.</p>
+      </details>
+      <details class="faq-item">
+        <summary>알림은 어떻게 받나요?</summary>
+        <p>예약, 취소, 자동 배정, 미방문, 충전 완료 같은 소식이 [알림]에 쌓이고, 메뉴에 안 읽은 개수가 표시돼요.
+          이 사이트를 열어 두면 새 알림이 화면 아래에 잠깐 떠요.</p>
+      </details>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/assets/common.js"></script>
+  <script src="/user/shared.js"></script>
+  <script src="/user/faq.js"></script>
+</body>
+</html>
