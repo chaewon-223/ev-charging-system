@@ -54,7 +54,8 @@ public class AdminQueryService {
                 slots.dayStart(), slots.dayEnd());
         Map<Integer, User> byId = userMap(list.stream().map(Waiting::getUserId).toList());
         return list.stream().map(w -> new AdminWaitingResponse(w.getWaitingId(), w.getUserId(),
-                name(byId, w.getUserId()), w.getChargerId(), SlotPolicy.kst(w.getStartTime()), w.getWaitingStatus(),
+                name(byId, w.getUserId()), w.getChargerId(), w.getStationId(), w.getChargerType(),
+                SlotPolicy.kst(w.getStartTime()), w.getWaitingStatus(),
                 w.getWaitingStatus() == WaitingStatus.WAITING
                         ? (int) waitings.countByStationIdAndChargerTypeAndStartTimeAndWaitingStatusAndWaitingIdLessThanEqual(
                                 w.getStationId(), w.getChargerType(), w.getStartTime(), WaitingStatus.WAITING, w.getWaitingId())

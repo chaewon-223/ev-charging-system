@@ -356,6 +356,7 @@ function renderMap(stations) {
       api('/api/reservations/policy'),
     ]);
     policy = rules;
+    el('extend-minutes').textContent = formatMinutes(policy.slot_minutes); // 연장 단위 = 예약 칸 (시연 모드면 짧아진다)
     allStations = stations;
     favorites = new Set(favs);
     const fast = stations.flatMap((s) => s.chargers).find((c) => c.charger_type === 'FAST');

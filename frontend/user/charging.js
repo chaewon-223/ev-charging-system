@@ -10,6 +10,11 @@ const CHARGING_LABELS = {
 
 let currentKey = '';
 let state = null; // { active, session }
+let slotMinutes = null; // 연장 단위 = 예약 칸 길이 (설정값. 시연 모드면 짧아진다)
+
+function extendLabel() {
+  return slotMinutes ? `${formatMinutes(slotMinutes)} 연장` : '연장';
+}
 
 function formatClock(iso) {
   return new Date(iso).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
@@ -57,8 +62,8 @@ function viewSession(s) {
   if (s.charging_status === 'CHARGING') {
     const actions = createElement('div', 'charge-actions');
     actions.append(
-      button('15분 연장', '', (e) => act(`/api/charging-sessions/${s.session_id}/extend`, null,
-        '15분 연장했어요.', e.currentTarget)),
+      button(extendLabel(), '', (e) => act(`/api/charging-sessions/${s.session_id}/extend`, null,
+        `${extendLabel()}했어요.`, e.currentTarget)),
       button('충전 종료', 'primary', (e) => act(`/api/charging-sessions/${s.session_id}/stop`, null,
         '충전을 종료했어요. 차량을 이동해 주세요.', e.currentTarget)),
     );
@@ -189,6 +194,8 @@ async function refreshCharging() {
 
 (async () => {
   await loadChargerNames().catch(() => { /* 이름 대신 번호로 표시 */ });
+  // 로그인 전이면 401이 나지만 startPage가 로그인 화면으로 보내므로 여기서는 무시한다
+  slotMinutes = await fetchApi('/api/reservations/policy').then((p) => p.slot_minutes).catch(() => null);
   const me = await startPage(refreshCharging);
   if (!me) return;
   // 충전 화면은 2초마다 갱신 (진행률·남은 시간)

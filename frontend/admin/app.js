@@ -9,6 +9,7 @@ const WAITING_LABELS = { WAITING: '대기 중', ASSIGNED: '자동 배정됨', CA
 const SESSION_LABELS = { CHARGING: '충전 중', COMPLETED: '이동 대기', OVERSTAYED: '차량 미이동', FINISHED: '이용 종료' };
 
 const chargerNames = new Map();
+const stationNames = new Map(); // station_id → 충전소 이름
 const userNames = new Map();
 const rendered = {};
 
@@ -148,7 +149,10 @@ function reservationRow(r) {
 
 function waitingRow(w) {
   const text = w.waiting_status === 'WAITING' ? `대기 ${w.waiting_position}번` : WAITING_LABELS[w.waiting_status];
-  return row([time(w.start_time), chargerNames.get(w.charger_id) || w.charger_id, w.user_name,
+  // 대기는 충전소·종류 단위: 배정 전에는 충전기가 없으니 '충전소 급속(빈 곳 자동 배정)'으로 보여 준다
+  const target = w.charger_id ? chargerNames.get(w.charger_id) || w.charger_id
+    : `${stationNames.get(w.station_id) || `충전소 ${w.station_id}`} ${w.charger_type === 'FAST' ? '급속' : '완속'} (빈 곳 자동 배정)`;
+  return row([time(w.start_time), target, w.user_name,
     badge(text, w.waiting_status)]);
 }
 
@@ -208,6 +212,7 @@ async function loadChargers() {
   }));
   const chargers = groups.flat();
   chargers.forEach((c) => chargerNames.set(c.charger_id, `${c.station_name} ${c.charger_name}`));
+  stations.forEach((s) => stationNames.set(s.station_id, s.station_name));
   return chargers;
 }
 
