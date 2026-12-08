@@ -33,24 +33,11 @@
       <a id="next-go" class="button primary" href="/user/charging.html" hidden>방문 확인 · 충전하러 가기</a>
     </section>
 
-    <nav class="menu-grid" aria-label="바로가기">
-      <a class="menu-card primary" href="/user/stations.html">
-        <span class="menu-title">충전기 예약하기</span>
-        <span class="menu-desc">충전소를 골라 오늘 시간을 예약하거나 대기해요.</span>
-      </a>
-      <a class="menu-card" href="/user/charging.html">
-        <span class="menu-title">충전</span>
-        <span class="menu-desc">방문 확인, 충전 진행률, 차량 이동 완료를 해요.</span>
-      </a>
-      <a class="menu-card" href="/user/my.html">
-        <span class="menu-title">내 예약 · 대기</span>
-        <span class="menu-desc">예약·대기를 취소하고 이용 기록을 봐요.</span>
-      </a>
-      <a class="menu-card" href="/user/notifications.html">
-        <span class="menu-title">알림</span>
-        <span class="menu-desc">예약 완료, 자동 배정 같은 소식을 봐요.</span>
-      </a>
-    </nav>
+    <!-- 메뉴는 상단 바에 항상 있으므로 여기서는 가장 자주 하는 일 하나만 크게 -->
+    <a class="menu-card primary home-cta" href="/user/stations.html">
+      <span class="menu-title">충전기 예약하기 →</span>
+      <span class="menu-desc">충전소를 골라 오늘 시간을 예약하거나 대기해요. 처음이면 상단 [도움말]을 먼저 보세요.</span>
+    </a>
   </main>
 
   <div id="toast" class="toast" role="status" hidden></div>

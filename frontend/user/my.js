@@ -2,39 +2,61 @@
 
 let lastRendered = '';
 
-function emptyItem(text) {
-  return createElement('li', 'reservation-item empty', text);
+/** 빈 목록 안내. link: [글자, 주소]를 주면 바로가기 버튼을 붙인다 */
+function emptyItem(text, link) {
+  const item = createElement('li', 'reservation-item empty', text);
+  if (link) {
+    const a = createElement('a', 'button primary', link[0]);
+    a.href = link[1];
+    item.appendChild(a);
+  }
+  return item;
+}
+
+function isOpenReservation(r) {
+  return ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(r.reservation_status) && new Date(r.end_time) > new Date();
 }
 
 function renderReservations(reservations) {
   const list = el('my-reservations');
   if (reservations.length === 0) {
-    list.replaceChildren(emptyItem('예약이 없어요. 상단의 [예약하기]에서 예약해 보세요.'));
+    list.replaceChildren(emptyItem('예약이 없어요.', ['예약하러 가기', '/user/stations.html']));
     return;
   }
-  list.replaceChildren(...reservations.map((reservation) => {
-    const item = createElement('li', 'reservation-item');
-    item.append(
-      createElement('span', 'reservation-info', slotLabel(reservation)),
-      createElement('span', `status-badge status-${reservation.reservation_status.toLowerCase()}`,
-        RESERVATION_LABELS[reservation.reservation_status] || reservation.reservation_status),
-    );
-    const open = ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(reservation.reservation_status)
-      && new Date(reservation.end_time) > new Date();
-    if (open && new Date(reservation.start_time) - new Date() < 3600000) {
-      const go = createElement('a', 'button primary', '충전 화면');
-      go.href = '/user/charging.html';
-      item.appendChild(go);
-    }
-    if (reservation.reservation_status === 'CONFIRMED' && new Date(reservation.start_time) > new Date()) {
-      const button = createElement('button', 'button', '취소');
-      button.type = 'button';
-      button.addEventListener('click', () => cancel(`/api/reservations/${reservation.reservation_id}/cancel`,
-        '이 예약을 취소할까요?', '예약을 취소했어요.', button));
-      item.appendChild(button);
-    }
-    return item;
-  }));
+  // 이용할 예약(가까운 순)을 위에, 지난·취소된 예약은 아래에 나눠 보여 준다
+  const upcoming = reservations.filter(isOpenReservation)
+    .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+  const past = reservations.filter((r) => !isOpenReservation(r));
+  const items = [createElement('li', 'list-heading', `이용할 예약 ${upcoming.length}건`)];
+  items.push(...(upcoming.length ? upcoming.map(reservationItem)
+    : [emptyItem('남은 예약이 없어요.', ['예약하러 가기', '/user/stations.html'])]));
+  if (past.length) {
+    items.push(createElement('li', 'list-heading', `지난 예약·취소 ${past.length}건`));
+    items.push(...past.map(reservationItem));
+  }
+  list.replaceChildren(...items);
+}
+
+function reservationItem(reservation) {
+  const item = createElement('li', 'reservation-item');
+  item.append(
+    createElement('span', 'reservation-info', slotLabel(reservation)),
+    createElement('span', `status-badge status-${reservation.reservation_status.toLowerCase()}`,
+      RESERVATION_LABELS[reservation.reservation_status] || reservation.reservation_status),
+  );
+  if (isOpenReservation(reservation) && new Date(reservation.start_time) - new Date() < 3600000) {
+    const go = createElement('a', 'button primary', '충전 화면');
+    go.href = '/user/charging.html';
+    item.appendChild(go);
+  }
+  if (reservation.reservation_status === 'CONFIRMED' && new Date(reservation.start_time) > new Date()) {
+    const button = createElement('button', 'button danger-outline', '취소');
+    button.type = 'button';
+    button.addEventListener('click', () => cancel(`/api/reservations/${reservation.reservation_id}/cancel`,
+      '이 예약을 취소할까요?', '예약을 취소했어요.', button));
+    item.appendChild(button);
+  }
+  return item;
 }
 
 function renderWaitings(waitings) {
@@ -52,7 +74,7 @@ function renderWaitings(waitings) {
         isWaiting ? `대기 ${waiting.waiting_position}번` : WAITING_LABELS[waiting.waiting_status]),
     );
     if (isWaiting) {
-      const button = createElement('button', 'button', '대기 취소');
+      const button = createElement('button', 'button danger-outline', '대기 취소');
       button.type = 'button';
       button.addEventListener('click', () => cancel(`/api/reservations/waiting-list/${waiting.waiting_id}/cancel`,
         '대기 신청을 취소할까요?', '대기 신청을 취소했어요.', button));
@@ -121,12 +143,12 @@ async function cancel(path, question, done, button) {
   button.disabled = true;
   try {
     await apiPost(path);
-    showMessage(el('message'), done);
+    showMessage(el('message'), done, 'success');
   } catch (error) {
-    showMessage(el('message'), error.message);
+    showMessage(el('message'), error.message, 'error');
     button.disabled = false;
   }
-  await refreshMine().catch((error) => showMessage(el('message'), error.message));
+  await refreshMine().catch((error) => showMessage(el('message'), error.message, 'error'));
 }
 
 async function refreshMine() {

@@ -35,26 +35,34 @@
       <h2>처리 필요</h2>
       <ul id="todo-list" class="todo-list"></ul>
     </section>
-    <dl id="summary" class="summary"></dl>
+    <div class="summary-groups">
+      <div class="summary-group"><h2 class="summary-title">충전기 상태</h2><dl id="summary-chargers" class="summary"></dl></div>
+      <div class="summary-group"><h2 class="summary-title">오늘 운영</h2><dl id="summary-today" class="summary"></dl></div>
+    </div>
 
     <section id="chargers">
-      <h2>충전기</h2>
-      <p class="section-desc">점검 중으로 바꾸면 손님이 그 충전기를 예약하거나 충전을 시작할 수 없어요.</p>
-      <div class="table-wrap"><table class="admin-table">
-        <thead><tr><th>번호</th><th>충전소</th><th>충전기</th><th>유형</th><th>상태</th><th>관리</th></tr></thead>
-        <tbody id="charger-rows"></tbody>
-      </table></div>
+      <details class="fold" open>
+        <summary><h2>충전기 <span id="count-chargers" class="count"></span></h2><span class="fold-hint">접기·펼치기</span></summary>
+        <p class="section-desc">점검 중으로 바꾸면 손님이 그 충전기를 예약하거나 충전을 시작할 수 없어요.</p>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>번호</th><th>충전소</th><th>충전기</th><th>유형</th><th>상태</th><th>관리</th></tr></thead>
+          <tbody id="charger-rows"></tbody>
+        </table></div>
+      </details>
     </section>
 
     <section id="reservations">
-      <h2>오늘 예약</h2>
+      <div class="section-head">
+        <h2>오늘 예약 <span id="count-reservations" class="count"></span></h2>
+        <label class="check"><input id="only-active" type="checkbox"> 진행 중만 보기</label>
+      </div>
       <p class="section-desc">관리자가 취소하면 대기 1순위에게 자동 배정되고 손님에게 알림이 가요.</p>
       <div class="table-wrap"><table class="admin-table">
         <thead><tr><th>시간</th><th>충전기</th><th>회원</th><th>상태</th><th>관리</th></tr></thead>
         <tbody id="reservation-rows"></tbody>
       </table></div>
 
-      <h2>오늘 대기</h2>
+      <h2>오늘 대기 <span id="count-waitings" class="count"></span></h2>
       <div class="table-wrap"><table class="admin-table">
         <thead><tr><th>시간</th><th>충전소·충전기</th><th>회원</th><th>상태</th></tr></thead>
         <tbody id="waiting-rows"></tbody>
@@ -62,7 +70,7 @@
     </section>
 
     <section id="sessions">
-      <h2>충전 현황</h2>
+      <h2>충전 현황 <span id="count-sessions" class="count"></span></h2>
       <div class="table-wrap"><table class="admin-table">
         <thead><tr><th>충전기</th><th>회원</th><th>배터리</th><th>요금</th><th>상태</th><th>시작</th><th>완료</th><th>차량 이동</th></tr></thead>
         <tbody id="session-rows"></tbody>
@@ -70,7 +78,7 @@
     </section>
 
     <section id="reports">
-      <h2>고장 신고</h2>
+      <h2>고장 신고 <span id="count-reports" class="count"></span></h2>
       <p class="section-desc">손님이 신고한 충전기 문제예요. 필요하면 충전기를 점검 중으로 바꾸고, 해결되면 처리 완료를 누르세요 (신고자에게 알림이 가요).</p>
       <div class="table-wrap"><table class="admin-table">
         <thead><tr><th>신고 시각</th><th>충전기</th><th>회원</th><th>종류</th><th>내용</th><th>상태</th><th>관리</th></tr></thead>

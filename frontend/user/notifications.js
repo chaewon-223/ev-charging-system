@@ -34,7 +34,7 @@ async function markRead(path, button) {
     await apiPost(path);
     await pollNotices();
   } catch (error) {
-    showMessage(el('message'), error.message);
+    showMessage(el('message'), error.message, 'error');
     button.disabled = false;
   }
 }

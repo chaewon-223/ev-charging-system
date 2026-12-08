@@ -181,3 +181,83 @@ a.button { display: inline-block; text-decoration: none; }
 .faq-item p, .faq-item ul { margin: 0 16px 12px; font-size: 14px; line-height: 1.6; }
 .faq-item ul { padding-left: 20px; }
 .faq-item b { color: var(--accent); }
+
+/* ---- UI 개선 ---- */
+/* 화면 위 다음 행동 버튼 (예: 예약 직후 충전 화면으로) */
+.next-action { display: block; margin-top: 8px; text-align: center; }
+.page-main > .message + .next-action { margin-top: 8px; }
+
+/* 충전소 카드: 이름 + 펼침 표시, 지금 빈 곳 칩 */
+.station-title { display: flex; align-items: center; gap: 8px; }
+.chevron { color: var(--text-sub); font-size: 13px; transition: transform 0.2s; }
+.station-button[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.station-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.chips-label { color: var(--text-sub); font-size: 12px; }
+.chip { padding: 3px 10px; border-radius: 999px; background: #e3f5ec; color: #12704b; font-size: 13px; font-weight: 600;
+  font-variant-numeric: tabular-nums; }
+.chip.none { background: #eef1f4; color: var(--text-sub); }
+
+/* 충전기 한 줄: 이름 | 종류·요금 | 상태 | (신고, 시간 선택). 좁으면 버튼 줄이 아래로 내려간다 */
+.charger-item { flex-wrap: wrap; }
+.charger-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.charger-item .charger-actions .button { margin-left: 0; }
+.link-button { font: inherit; font-size: 12px; padding: 6px 8px; border: 0; background: none; color: var(--text-sub);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link-button:hover { color: var(--text); }
+@media (max-width: 480px) {
+  .charger-type { flex: 1 1 auto; }
+  .charger-actions { flex: 1 0 100%; justify-content: flex-end; }
+}
+
+/* 시간 선택: 오전·오후·저녁 → 한 시간 한 줄 */
+.slot-dialog { width: min(560px, calc(100% - 24px)); }
+.slot-list { display: block; max-height: 50vh; padding-right: 4px; }
+.slot-period + .slot-period { margin-top: 12px; }
+.slot-period-title { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 6px 0; background: var(--card);
+  font-size: 14px; border-bottom: 1px solid var(--line); }
+.slot-row { display: grid; grid-template-columns: 40px 1fr; align-items: start; gap: 8px; margin-bottom: 6px; }
+.slot-hour { padding-top: 10px; color: var(--text-sub); font-size: 13px; font-weight: 600; text-align: right; }
+.slot-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.slot { gap: 2px; text-align: left; padding: 6px 8px; border-left-width: 3px; border-left-color: #8fd1b0; }
+.slot-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.slot small { font-size: 11px; line-height: 1.3; }
+.slot.other { border-left-color: #7ea9e6; }
+.slot.reserved { border-left-color: #e3b04b; }
+.slot:disabled { border-left-color: #cfd6dd; }
+.slot-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 12px; color: var(--text-sub); }
+.slot-key { padding-left: 6px; border-left: 3px solid #8fd1b0; }
+.slot-key.other { border-left-color: #7ea9e6; }
+.slot-key.reserved { border-left-color: #e3b04b; }
+.slot-key.off { border-left-color: #cfd6dd; }
+
+/* 위험한 조작(취소 등): 테두리만 빨강, 확인창에서 한 번 더 묻는다 */
+.button.danger-outline { color: #a12626; border-color: #ecbcbc; background: var(--card); }
+.button.danger-outline:hover { background: #fdeeee; }
+
+/* 홈 */
+.summary-item dd.summary-sub { display: grid; gap: 1px; }
+.home-cta { margin-top: 16px; }
+
+/* 빈 목록 안내 + 바로가기 */
+.reservation-item.empty .button { margin-left: auto; }
+
+/* 충전 단계 표시: 방문 확인 → 충전 → 차량 이동 */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 16px 0 0; padding: 0; }
+.step { position: relative; padding: 10px 8px 8px; border-top: 4px solid var(--line); color: var(--text-sub); font-size: 13px;
+  text-align: center; }
+.step strong { display: block; font-size: 14px; }
+.step.done { border-top-color: #8fd1b0; color: #12704b; }
+.step.done strong::before { content: '✓ '; }
+.step.current { border-top-color: var(--accent); color: var(--text); }
+.step.current strong { color: var(--accent); }
+.step.warn { border-top-color: #a12626; color: #a12626; }
+.step.warn strong { color: #a12626; }
+.list-heading { padding: 8px 16px; background: var(--bg); color: var(--text-sub); font-size: 12px; font-weight: 600;
+  border-bottom: 1px solid var(--line); }
+.reservation-list > .list-heading:first-child { border-radius: 12px 12px 0 0; }
+.penalty dd { display: grid; gap: 2px; }
+
+/* 로고 = 홈 링크. 누를 수 있다는 게 보이게 하고, 홈에 있을 때는 강조 */
+.brand { padding: 4px 8px; margin-left: -8px; border-radius: 8px; }
+.brand:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand[aria-current="page"] { background: #e3f5ec; }

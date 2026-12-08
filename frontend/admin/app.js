@@ -27,9 +27,15 @@ function left(iso) {
   return sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초 남음` : `${sec}초 남음`;
 }
 
-function showMessage(text) {
-  el('message').textContent = text;
-  el('message').hidden = !text;
+/** 안내 상자. kind: 'info' | 'success'(6초 뒤 사라짐) | 'error' */
+function showMessage(text, kind = 'info') {
+  const box = el('message');
+  clearTimeout(box.hideTimer);
+  box.textContent = text;
+  box.hidden = !text;
+  box.classList.remove('success', 'error');
+  if (kind !== 'info') box.classList.add(kind);
+  if (text && kind === 'success') box.hideTimer = setTimeout(() => { box.hidden = true; }, 6000);
 }
 
 // 관리자 로그인이 풀렸으면 로그인 화면으로
@@ -80,15 +86,16 @@ function actionButton(label, className, onClick, disabled) {
   return b;
 }
 
-// done: 완료 문구, 또는 서버 응답(data)을 받아 문구를 만드는 함수
+// done: 완료 문구, 또는 서버 응답(data)을 받아 문구([문구, 종류]도 가능)를 만드는 함수
 async function run(button, question, okLabel, request, done) {
   if (question && !(await askConfirm(question, okLabel))) return;
   button.disabled = true;
   try {
     const result = await request();
-    showMessage(typeof done === 'function' ? done(result) : done);
+    const out = typeof done === 'function' ? done(result) : done;
+    if (Array.isArray(out)) showMessage(...out); else showMessage(out, 'success');
   } catch (error) {
-    showMessage(error.message);
+    showMessage(error.message, 'error');
   }
   await refresh().catch(() => { /* 다음 주기 */ });
 }
@@ -111,7 +118,7 @@ function pendingReservations(chargerId) {
 
 function maintenanceDone(result) {
   if (!result.reservations_handled) {
-    return '점검 중으로 바꿨지만 예약 서비스에 연결하지 못해 남은 예약은 그대로예요. 오늘 예약 표에서 직접 취소해 주세요.';
+    return ['점검 중으로 바꿨지만 예약 서비스에 연결하지 못해 남은 예약은 그대로예요. 오늘 예약 표에서 직접 취소해 주세요.', 'error'];
   }
   const parts = [];
   if (result.moved_reservations) parts.push(`예약 ${result.moved_reservations}건은 다른 충전기로 옮겼어요`);
@@ -140,7 +147,7 @@ function chargerRow(c) {
 function reservationRow(r) {
   const cancellable = ['CONFIRMED', 'CHECKED_IN'].includes(r.reservation_status) && new Date(r.end_time) > new Date();
   const cell = cancellable
-    ? actionButton('취소', 'danger', (b) => run(b, `${r.user_name}님의 ${time(r.start_time)} 예약을 취소할까요?`, '예약 취소',
+    ? actionButton('취소', 'danger-outline', (b) => run(b, `${r.user_name}님의 ${time(r.start_time)} 예약을 취소할까요?`, '예약 취소',
       () => fetchApi(`/api/admin/reservations/${r.reservation_id}/cancel`, { method: 'POST' }), '예약을 취소했어요.'))
     : '-';
   return row([`${time(r.start_time)}~${time(r.end_time)}`, chargerNames.get(r.charger_id) || r.charger_id,
@@ -189,19 +196,33 @@ function reportRow(r) {
     badge(open ? '확인 중' : '처리 완료', open ? 'WAITING' : 'FINISHED'), open ? actions : '-']);
 }
 
+/** 요약: '충전기 상태'와 '오늘 운영' 두 묶음으로 나눠 줄을 맞춘다 */
 function renderSummary(chargers, summary) {
   const count = (status) => chargers.filter((c) => c.charger_status === status).length;
-  const items = [
-    ['전체 충전기', chargers.length], ['이용 가능', count('AVAILABLE')], ['충전 중', count('CHARGING')],
-    ['이동 대기·미이동', count('COMPLETED') + count('OVERSTAYED')], ['점검 중', count('MAINTENANCE')],
-    ['오늘 예약', summary.today_reservations], ['방문 중', summary.checked_in], ['대기', summary.active_waitings],
-    ['오늘 미방문', summary.today_no_shows],
-  ];
-  el('summary').replaceChildren(...items.map(([label, value]) => {
+  const tiles = (items) => items.map(([label, value]) => {
     const box = createElement('div', 'summary-item');
     box.append(createElement('dt', '', label), createElement('dd', '', value));
     return box;
-  }));
+  });
+  el('summary-chargers').replaceChildren(...tiles([
+    ['전체', chargers.length], ['이용 가능', count('AVAILABLE')], ['충전 중', count('CHARGING')],
+    ['이동 대기', count('COMPLETED') + count('OVERSTAYED')], ['점검 중', count('MAINTENANCE')],
+  ]));
+  el('summary-today').replaceChildren(...tiles([
+    ['예약', summary.today_reservations], ['방문 중', summary.checked_in], ['대기', summary.active_waitings],
+    ['미방문', summary.today_no_shows],
+  ]));
+}
+
+/** 구역 제목 옆 건수 */
+function setCount(id, text) {
+  el(id).textContent = text;
+}
+
+/** 오늘 예약 표: '진행 중만'을 켜면 취소·미방문·완료를 숨긴다 */
+function visibleReservations(reservations) {
+  if (!el('only-active').checked) return reservations;
+  return reservations.filter((r) => ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(r.reservation_status));
 }
 
 async function loadChargers() {
@@ -230,8 +251,15 @@ async function refresh() {
   users.forEach((u) => userNames.set(u.user_id, u.user_name));
   renderSummary(chargers, summary);
   fill('charger-rows', chargers, chargerRow, '충전기가 없어요.', 6);
-  fill('reservation-rows', reservations, reservationRow, '오늘 예약이 없어요.', 5);
+  fill('reservation-rows', visibleReservations(reservations), reservationRow,
+    el('only-active').checked ? '진행 중인 예약이 없어요.' : '오늘 예약이 없어요.', 5);
   fill('waiting-rows', waitings, waitingRow, '오늘 대기가 없어요.', 4);
+  const active = reservations.filter((r) => ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'].includes(r.reservation_status)).length;
+  setCount('count-chargers', `${chargers.length}대 · 점검 ${chargers.filter((c) => c.charger_status === 'MAINTENANCE').length}`);
+  setCount('count-reservations', `${reservations.length}건 · 진행 중 ${active}`);
+  setCount('count-waitings', `${waitings.filter((w) => w.waiting_status === 'WAITING').length}명 대기 중`);
+  setCount('count-sessions', sessions ? `충전 중 ${sessions.filter((s) => s.charging_status === 'CHARGING').length}` : '');
+  setCount('count-reports', reports ? `확인 중 ${reports.filter((r) => r.report_status === 'OPEN').length}` : '');
   fill('session-rows', sessions || [], sessionRow, sessions ? '충전 기록이 없어요.' : '충전 서비스에 연결할 수 없어요.', 8);
   fill('report-rows', reports || [], reportRow, reports ? '고장 신고가 없어요.' : '충전 서비스에 연결할 수 없어요.', 7);
   const warnCount = new Map();
@@ -409,6 +437,7 @@ async function refreshWithStatus() {
     await fetchApi('/api/admin/auth/logout', { method: 'POST' }).catch(() => { /* 이미 풀림 */ });
     location.replace('/admin/login.html');
   });
+  el('only-active').addEventListener('change', () => refreshWithStatus());
   await refreshWithStatus();
   setInterval(() => { if (!document.hidden) refreshWithStatus(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshWithStatus(); });

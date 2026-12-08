@@ -15,6 +15,7 @@
     <h1 class="page-title">충전기 예약</h1>
     <p class="page-subtitle"><span id="today"></span> · <span id="quota" class="quota"></span> · <span id="price-info"></span></p>
     <p id="message" class="message" role="status" hidden></p>
+    <a id="go-charging" class="button primary next-action" href="/user/charging.html" hidden>곧 시작하는 예약이에요 · 충전 화면으로 가기 →</a>
     <div id="map" class="station-map" role="region" aria-label="충전소 위치 지도" hidden></div>
     <p class="map-hint" id="map-hint" hidden>지도의 충전소를 누르면 아래에 충전기 목록이 펼쳐져요.</p>
     <div class="filter-bar" role="group" aria-label="충전기 필터">
@@ -34,6 +35,10 @@
   <dialog id="slot-dialog" class="slot-dialog">
     <h2 id="slot-title"></h2>
     <p class="page-subtitle">시간을 고르세요. 찬 시간이면 같은 종류의 빈 충전기를 알려 드리고, 모두 찼을 때만 대기할 수 있어요.</p>
+    <p class="slot-legend" aria-hidden="true">
+      <span class="slot-key">○ 예약 가능</span><span class="slot-key other">↪ 다른 충전기 비어 있음</span>
+      <span class="slot-key reserved">⏳ 대기 가능</span><span class="slot-key off">✕ 불가 · ★ 내 예약</span>
+    </p>
     <div id="slot-list" class="slot-list"></div>
     <div id="duration-box" class="duration-box" hidden>
       <p class="calc">

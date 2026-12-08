@@ -18,8 +18,8 @@ const WAITING_LABELS = {
   EXPIRED: '만료됨',
 };
 
+// 홈은 로고(EV 충전 예약)로 간다. 같은 링크가 두 번 있으면 휴대폰 메뉴만 길어져서 뺐다.
 const NAV_ITEMS = [
-  ['/user/', '홈'],
   ['/user/stations.html', '예약하기'],
   ['/user/charging.html', '충전'],
   ['/user/my.html', '내 예약'],
@@ -33,9 +33,19 @@ const chargerNames = new Map(); // charger_id → "충전소 A-01"
 const stationNames = new Map(); // station_id → "충전소"
 let lastNoticeId = null;
 
-function showMessage(target, text) {
+/**
+ * 안내 상자에 글을 보여 준다. kind: 'info'(기본) | 'success'(6초 뒤 사라짐) | 'error'
+ * 빈 글이면 숨긴다.
+ */
+function showMessage(target, text, kind = 'info') {
+  clearTimeout(target.hideTimer);
   target.textContent = text;
   target.hidden = !text;
+  target.classList.remove('success', 'error');
+  if (kind !== 'info') target.classList.add(kind);
+  if (text && kind === 'success') {
+    target.hideTimer = setTimeout(() => { target.hidden = true; }, 6000);
+  }
 }
 
 function formatTime(iso) {
@@ -128,14 +138,15 @@ function renderTopBar(me) {
   const inner = createElement('div', 'top-bar-inner');
   const brand = createElement('a', 'brand', 'EV 충전 예약');
   brand.href = '/user/';
+  brand.title = '홈으로';
+  // 홈에 있을 때는 로고를 '지금 여기'로 강조한다 (메뉴에 홈 탭이 없으므로)
+  if (/\/user\/(index\.html)?$/.test(location.pathname)) brand.setAttribute('aria-current', 'page');
   const nav = createElement('nav', 'main-nav');
   nav.setAttribute('aria-label', '메뉴');
   NAV_ITEMS.forEach(([href, label]) => {
     const link = createElement('a', 'nav-link', label);
     link.href = href;
-    if (location.pathname === href || (href === '/user/' && location.pathname === '/user/index.html')) {
-      link.setAttribute('aria-current', 'page');
-    }
+    if (location.pathname === href) link.setAttribute('aria-current', 'page');
     if (href.endsWith('notifications.html')) {
       const badge = createElement('span', 'nav-badge');
       badge.id = 'nav-badge';
@@ -203,12 +214,12 @@ async function startPage(refresh) {
       goLogin();
       return null;
     }
-    showMessage(el('message'), error.message);
+    showMessage(el('message'), error.message, 'error');
     return null;
   }
   renderTopBar(me);
   const tick = async () => {
-    await Promise.all([pollNotices(), refresh ? refresh() : null]).catch((error) => showMessage(el('message'), error.message));
+    await Promise.all([pollNotices(), refresh ? refresh() : null]).catch((error) => showMessage(el('message'), error.message, 'error'));
   };
   await tick();
   setInterval(() => { if (!document.hidden) tick(); }, REFRESH_MS);

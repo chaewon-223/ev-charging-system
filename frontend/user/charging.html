@@ -13,6 +13,11 @@
   <main class="page-main">
     <h1 class="page-title">충전</h1>
     <p class="page-subtitle">방문 확인 → 충전 → 차량 이동 순서로 진행돼요.</p>
+    <ol id="steps" class="steps" aria-label="진행 단계" hidden>
+      <li class="step" data-step="visit"><strong>방문 확인</strong><span>도착하면 확인</span></li>
+      <li class="step" data-step="charge"><strong>충전</strong><span>배터리 입력 후 시작</span></li>
+      <li class="step" data-step="move"><strong>차량 이동</strong><span>끝나면 바로 이동</span></li>
+    </ol>
     <p id="message" class="message" role="status" hidden></p>
     <section id="charging-card" class="charging-card" aria-live="polite">
       <p class="empty">불러오는 중…</p>

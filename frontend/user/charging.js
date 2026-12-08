@@ -31,9 +31,9 @@ async function act(path, body, okText, btn) {
   btn.disabled = true;
   try {
     await apiPost(path, body);
-    showMessage(el('message'), okText);
+    showMessage(el('message'), okText, 'success');
   } catch (error) {
-    showMessage(el('message'), error.message);
+    showMessage(el('message'), error.message, 'error');
   }
   await refreshCharging().catch(() => { /* 다음 주기 */ });
   btn.disabled = false;
@@ -177,7 +177,7 @@ async function refreshCharging() {
   const [active, session] = await Promise.all([
     api('/api/reservations/active'),
     api('/api/charging-sessions/current').catch((error) => {
-      showMessage(el('message'), `충전 정보를 불러오지 못했어요: ${error.message}`);
+      showMessage(el('message'), `충전 정보를 불러오지 못했어요: ${error.message}`, 'error');
       return null;
     }),
   ]);
@@ -190,6 +190,27 @@ async function refreshCharging() {
   }
   if (session) updateSession(session);
   else if (active) updateReservation(active);
+  renderSteps(active, session);
+}
+
+/** 지금 단계 표시: 끝난 단계는 ✓, 지금 단계는 강조, 차량 미이동이면 빨강 */
+function renderSteps(active, session) {
+  const order = ['visit', 'charge', 'move'];
+  let current = null;
+  let warn = false;
+  if (session) {
+    current = session.charging_status === 'CHARGING' ? 'charge' : 'move';
+    warn = session.charging_status === 'OVERSTAYED';
+    if (session.charging_status === 'FINISHED') current = 'done';
+  } else if (active) {
+    current = active.reservation.reservation_status === 'CONFIRMED' ? 'visit' : 'charge';
+  }
+  el('steps').hidden = !current;
+  const at = current === 'done' ? order.length : order.indexOf(current);
+  el('steps').querySelectorAll('.step').forEach((step, i) => {
+    step.className = `step${i < at ? ' done' : ''}${i === at ? (warn ? ' current warn' : ' current') : ''}`;
+    if (i === at) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
+  });
 }
 
 (async () => {

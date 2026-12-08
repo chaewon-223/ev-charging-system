@@ -40,10 +40,10 @@ async function loadSlots() {
       return;
     }
     currentSlots = slots;
-    el('slot-list').replaceChildren(...slots.map(createSlotButton));
+    el('slot-list').replaceChildren(...groupSlots(slots));
   } catch (error) {
     el('slot-list').replaceChildren();
-    showMessage(el('slot-message'), error.message);
+    showMessage(el('slot-message'), error.message, 'error');
   }
 }
 
@@ -64,14 +64,45 @@ function slotText(slot) {
   return slot.waiting_count > 0 ? `모두 찼음 · 대기 ${slot.waiting_count}명` : '모두 찼음 · 대기 가능';
 }
 
+/** 한국 시각의 시(0~23) */
+function slotHour(slot) {
+  return Number(new Date(slot.start_time).toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23' }));
+}
+
+const SLOT_PERIODS = [['오전', 0, 12], ['오후', 12, 18], ['저녁', 18, 24]];
+
+/** 칸을 오전·오후·저녁으로 나누고, 그 안에서 한 시간을 한 줄로 묶는다 (15분 칸이면 한 줄에 4개) */
+function groupSlots(slots) {
+  return SLOT_PERIODS.map(([name, from, to]) => {
+    const inPeriod = slots.filter((s) => slotHour(s) >= from && slotHour(s) < to);
+    if (inPeriod.length === 0) return null;
+    const free = inPeriod.filter((s) => slotAction(s) === 'book').length;
+    const section = createElement('section', 'slot-period');
+    section.appendChild(createElement('h3', 'slot-period-title', `${name} · 예약 가능 ${free}칸`));
+    const hours = [...new Set(inPeriod.map(slotHour))];
+    hours.forEach((hour) => {
+      const row = createElement('div', 'slot-row');
+      const cells = createElement('div', 'slot-cells');
+      cells.append(...inPeriod.filter((s) => slotHour(s) === hour).map(createSlotButton));
+      row.append(createElement('span', 'slot-hour', `${hour}시`), cells);
+      section.appendChild(row);
+    });
+    return section;
+  }).filter(Boolean);
+}
+
+// 칸 모양: 색과 기호를 함께 써서 색만으로 구분하지 않는다
+const SLOT_LOOK = { book: ['slot', '○'], other: ['slot other', '↪'], wait: ['slot reserved', '⏳'] };
+
 function createSlotButton(slot) {
   const action = slotAction(slot);
-  const cls = { other: 'slot other', wait: 'slot reserved' }[action] || 'slot';
+  const [cls, mark] = SLOT_LOOK[action] || ['slot', slot.slot_status === 'MINE' ? '★' : '✕'];
   const button = createElement('button', cls);
+  button.title = `${formatTime(slot.start_time)} ${slotText(slot)}`;
   button.type = 'button';
   button.disabled = !action;
   button.setAttribute('aria-pressed', 'false');
-  button.append(createElement('span', '', formatTime(slot.start_time)), createElement('small', '', slotText(slot)));
+  button.append(createElement('span', 'slot-time', `${mark} ${formatTime(slot.start_time)}`), createElement('small', '', slotText(slot)));
   button.addEventListener('click', () => {
     el('slot-list').querySelectorAll('.slot').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
     selectedSlot = slot;
@@ -96,9 +127,12 @@ async function confirmSlot() {
     el('slot-dialog').close();
     showMessage(el('message'), action === 'wait'
       ? `${waitingLabel(saved)} 대기 ${saved.waiting_position}번으로 신청됐어요. 같은 종류 충전기 중 하나라도 비면 자동으로 배정돼요.`
-      : `${slotLabel(saved)} 예약이 완료됐어요. '내 예약'에서 확인할 수 있어요.`);
+      : `${slotLabel(saved)} 예약이 완료됐어요. '내 예약'에서 확인할 수 있어요.`, 'success');
+    // 곧 시작하는 예약이면 충전 화면으로 바로 갈 수 있게 (1시간 안)
+    el('go-charging').hidden = action === 'wait' || new Date(saved.start_time) - Date.now() > 3600000;
+    if (!el('go-charging').hidden) el('go-charging').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (error) {
-    showMessage(el('slot-message'), error.message);
+    showMessage(el('slot-message'), error.message, 'error');
     await loadSlots();
   }
   await refreshQuota().catch(() => { /* 다음 주기에 갱신 */ });
@@ -183,9 +217,9 @@ async function submitReport(event) {
       charger_id: Number(form.dataset.chargerId), report_type: data.report_type, message: data.message,
     });
     el('report-dialog').close();
-    showMessage(el('message'), '신고가 접수됐어요. 관리자가 확인하면 알림으로 알려드릴게요.');
+    showMessage(el('message'), '신고가 접수됐어요. 관리자가 확인하면 알림으로 알려드릴게요.', 'success');
   } catch (error) {
-    showMessage(el('report-message'), error.message);
+    showMessage(el('report-message'), error.message, 'error');
   }
   button.disabled = false;
 }
@@ -199,7 +233,7 @@ async function toggleFavorite(stationId, button) {
     favorites = new Set(list);
     renderStations();
   } catch (error) {
-    showMessage(el('message'), error.message);
+    showMessage(el('message'), error.message, 'error');
     button.disabled = false;
   }
 }
@@ -211,16 +245,17 @@ function createChargerItem(charger) {
   book.type = 'button';
   book.disabled = charger.charger_status === 'MAINTENANCE';
   book.addEventListener('click', () => openSlots(charger));
-  const report = createElement('button', 'button ghost', '신고');
+  const report = createElement('button', 'link-button', '고장 신고');
   report.type = 'button';
   report.title = '고장·케이블 손상·주차 방해 신고';
   report.addEventListener('click', () => openReport(charger));
+  const actions = createElement('span', 'charger-actions');
+  actions.append(report, book);
   item.append(
     createElement('span', 'charger-name', charger.charger_name),
     createElement('span', 'charger-type', `${chargerTypeLabel(charger)} · ${charger.price_per_kwh}원/kWh`),
     createStatusBadge(charger.charger_status),
-    book,
-    report,
+    actions,
   );
   return item;
 }
@@ -240,12 +275,14 @@ function createStationCard({ station, chargers }, wasOpen) {
   const fast = chargers.filter((c) => c.charger_type === 'FAST');
   const slow = chargers.filter((c) => c.charger_type !== 'FAST');
   const free = (list) => list.filter((c) => c.charger_status === 'AVAILABLE').length;
-  button.append(
-    createElement('span', 'station-name', station.station_name),
-    createElement('span', 'station-address', station.station_address),
-    createElement('span', 'station-count',
-      `급속 ${free(fast)}/${fast.length} · 완속 ${free(slow)}/${slow.length} 이용 가능 · 눌러서 충전기 보기`),
-  );
+  // 지금 비어 있는 수를 칩으로 강조 (0이면 회색). 글자에도 '지금 빈 곳'을 적어 색만으로 구분하지 않는다
+  const chip = (label, list) => createElement('span', free(list) > 0 ? 'chip' : 'chip none',
+    `${label} ${free(list)}/${list.length}`);
+  const counts = createElement('span', 'station-chips');
+  counts.append(createElement('span', 'chips-label', '지금 빈 곳'), chip('급속', fast), chip('완속', slow));
+  const title = createElement('span', 'station-title');
+  title.append(createElement('span', 'station-name', station.station_name), createElement('span', 'chevron', '▾'));
+  button.append(title, createElement('span', 'station-address', station.station_address), counts);
   const tools = createElement('div', 'station-tools');
   const isFavorite = favorites.has(station.station_id);
   const star = createElement('button', isFavorite ? 'icon-button on' : 'icon-button', isFavorite ? '★' : '☆');
@@ -306,6 +343,15 @@ function setupFilters() {
   ['filter-type', 'filter-available', 'filter-favorite'].forEach((id) => el(id).addEventListener('change', apply));
 }
 
+/** 충전기 상태를 다시 읽어, 바뀌었을 때만 목록을 다시 그린다 (펼친 충전소·필터는 그대로) */
+async function refreshStations() {
+  if (allStations.length === 0) return; // 처음 불러오기 전
+  const fresh = await loadChargerNames();
+  if (JSON.stringify(fresh) === JSON.stringify(allStations)) return;
+  allStations = fresh;
+  renderStations();
+}
+
 /* ---- 지도 (오픈스트리트맵). 인터넷이 없어 지도를 못 불러와도 목록은 그대로 쓸 수 있다 ---- */
 function renderMap(stations) {
   const located = stations.filter(({ station }) => station.latitude != null && station.longitude != null);
@@ -347,7 +393,7 @@ function renderMap(stations) {
   el('calc-target').addEventListener('input', recommend);
   el('report-form').addEventListener('submit', submitReport);
   setupFilters();
-  const me = await startPage(refreshQuota);
+  const me = await startPage(() => Promise.all([refreshQuota(), refreshStations()]));
   if (!me) return;
   try {
     const [stations, favs, rules] = await Promise.all([
@@ -371,6 +417,6 @@ function renderMap(stations) {
       el('map-hint').hidden = true;
     }
   } catch (error) {
-    showMessage(el('message'), `충전소를 불러오지 못했어요: ${error.message}`);
+    showMessage(el('message'), `충전소를 불러오지 못했어요: ${error.message}`, 'error');
   }
 })();
