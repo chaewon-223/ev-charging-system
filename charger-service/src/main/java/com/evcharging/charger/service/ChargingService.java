@@ -139,7 +139,7 @@ public class ChargingService {
         return response(sessions.findById(sessionId).orElse(done));
     }
 
-    /** 충전 중 15분 연장: 예약 서비스가 다음 칸이 비었는지 확인하고 늘려 준다 */
+    /** 충전 중 한 칸 연장: 예약 서비스가 다음 칸이 비었는지 확인하고 늘려 준다 */
     public ChargingSessionResponse extend(Integer userId, Integer sessionId) {
         ChargingSession s = sessions.findById(sessionId).filter(x -> x.getUserId().equals(userId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "충전 기록을 찾을 수 없습니다."));

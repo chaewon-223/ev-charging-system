@@ -30,7 +30,7 @@ app:
   # 예약 시작 몇 초 전부터 방문 확인 가능 / 시작(또는 자동 배정) 후 몇 초 안에 방문 확인 안 하면 미방문
   check-in-early-seconds: ${CHECK_IN_EARLY_SECONDS:600}
   no-show-grace-seconds: ${NO_SHOW_GRACE_SECONDS:300}
-  slot-minutes: ${RESERVATION_SLOT_MINUTES:15}
+  slot-minutes: ${RESERVATION_SLOT_MINUTES:30}
   max-daily-reservations: ${MAX_DAILY_RESERVATIONS:3}
   # 한 번에 예약할 수 있는 최대 시간(분). 법상 급속은 1시간, 완속은 14시간이 지나면 충전방해.
   max-fast-minutes: ${MAX_FAST_MINUTES:60}

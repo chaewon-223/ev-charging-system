@@ -45,7 +45,7 @@ public class ChargingController {
     @PostMapping("/{sessionId}/extend")
     public ApiResponse<ChargingSessionResponse> extend(@RequestHeader(USER) Integer userId,
                                                        @PathVariable("sessionId") Integer sessionId) {
-        return ApiResponse.ok("15분 연장했어요.", service.extend(userId, sessionId));
+        return ApiResponse.ok("다음 칸까지 연장했어요.", service.extend(userId, sessionId));
     }
 
     @PostMapping("/{sessionId}/move")

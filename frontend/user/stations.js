@@ -71,7 +71,7 @@ function slotHour(slot) {
 
 const SLOT_PERIODS = [['오전', 0, 12], ['오후', 12, 18], ['저녁', 18, 24]];
 
-/** 칸을 오전·오후·저녁으로 나누고, 그 안에서 한 시간을 한 줄로 묶는다 (15분 칸이면 한 줄에 4개) */
+/** 칸을 오전·오후·저녁으로 나누고, 그 안에서 한 시간을 한 줄로 묶는다 (30분 칸이면 한 줄에 2개, 15분이면 4개) */
 function groupSlots(slots) {
   return SLOT_PERIODS.map(([name, from, to]) => {
     const inPeriod = slots.filter((s) => slotHour(s) >= from && slotHour(s) < to);

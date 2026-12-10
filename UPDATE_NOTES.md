@@ -15,6 +15,15 @@ docker compose up -d --build
 
 ---
 
+## 2026-12-10 · 예약 칸 30분
+**할 일 (`.env`가 있는 사람만)**
+- [ ] `RESERVATION_SLOT_MINUTES=15` 이면 **지우거나 30으로** (새 기본값 30)
+
+**바뀐 점**
+- 예약 칸 30분(매시 00·30분 시작). 이용 시간도 30분 단위로 골라요 (급속 30분·1시간, 완속 30분~10시간)
+- 충전 중 연장은 한 번에 30분 (버튼 문구는 설정값을 따라 [30분 연장])
+- 하루 3회, 급속 1시간·완속 10시간, 시연 모드 값(`RESERVATION_SLOT_MINUTES=3`)은 그대로
+
 ## 2026-12-08 · 실제 충전 시간, 급속·완속 따로 하루 시간
 **할 일 (`.env`가 있는 사람만)**
 - [ ] `MAX_DAILY_MINUTES` 줄 **지우기** (없어진 설정. 대신 `MAX_DAILY_FAST_MINUTES`, `MAX_DAILY_SLOW_MINUTES`)
@@ -29,7 +38,7 @@ docker compose up -d --build
 
 ## 2026-12-07 · 15분 칸, 이용 시간 선택, 연장, 하루 3회
 **할 일 (`.env`가 있는 사람만)**
-- [ ] `RESERVATION_SLOT_MINUTES=30` 이면 **지우거나 15로**
+- [ ] ~~`RESERVATION_SLOT_MINUTES=30` 이면 지우거나 15로~~ → 12-10에 기본값이 다시 30이 됐어요. 위 항목을 따르세요
 - [ ] `MAX_DAILY_RESERVATIONS=2` 이면 **지우거나 3으로**
 
 **바뀐 점**

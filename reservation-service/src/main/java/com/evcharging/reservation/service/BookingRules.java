@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/** 예약 시간 규칙: 이용 시간(15분 단위), 종류별 최대 시간, 하루 횟수·총 시간 */
+/** 예약 시간 규칙: 이용 시간(예약 칸 단위), 종류별 최대 시간, 하루 횟수·총 시간 */
 @Component
 public class BookingRules {
     private final SlotPolicy slots;

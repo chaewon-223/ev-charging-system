@@ -13,7 +13,7 @@ import java.util.List;
 public class SlotPolicy {
     public static final ZoneId KST = ZoneId.of("Asia/Seoul");
     /**
-     * 화면에 보여 줄 최대 칸 수. 기본 15분 칸이면 하루 96칸이라 오늘 남은 시간이 모두 보인다.
+     * 화면에 보여 줄 최대 칸 수. 기본 30분 칸이면 하루 48칸, 15분 칸이어도 96칸이라 오늘 남은 시간이 모두 보인다.
      * 시연 모드처럼 칸이 아주 짧을 때(3분이면 하루 480칸)만 앞쪽 96칸으로 줄인다.
      */
     private static final int MAX_VISIBLE_SLOTS = 96;

@@ -186,7 +186,7 @@ public class ReservationService {
     }
 
     /**
-     * 충전 중 연장: 바로 다음 칸이 비어 있을 때만 한 칸(15분) 늘린다.
+     * 충전 중 연장: 바로 다음 칸이 비어 있을 때만 한 칸(기본 30분) 늘린다.
      * 종류별 최대 시간과 하루 총 이용 시간 안에서만 된다.
      */
     public ReservationResponse extend(Integer reservationId, Integer userId) {
