@@ -1,0 +1,397 @@
+# Docker Desktop Kubernetes 배포 (실행 순서는 README "Kubernetes로 실행")
+# - 모두 ev-charging 네임스페이스에 만든다 (다른 실습의 mysql 등과 이름이 겹치지 않게)
+# - 손님 화면만 LoadBalancer로 공개 → http://localhost
+# - 관리자 화면·백엔드·DB는 ClusterIP (관리자는 kubectl port-forward로만 접속)
+# - 서비스 이름·포트는 docker compose와 같다 (nginx 설정을 그대로 쓰기 위해)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ev-charging
+---
+# 개발용 기본 비밀번호. 실제 비밀번호는 이 파일에 쓰지 말고 kubectl로 Secret을 따로 만든다.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ev-secrets
+  namespace: ev-charging
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: ev-root-dev
+  CHARGER_DB_PASSWORD: ev-charger-dev
+  RESERVATION_DB_PASSWORD: ev-reservation-dev
+  NOTIFICATION_DB_PASSWORD: ev-notification-dev
+  DEMO_PASSWORD: "1234"
+  ADMIN_USERNAME: admin
+  ADMIN_PASSWORD: admin1234
+---
+# 시간·횟수 정책 (docker-compose.yml 기본값과 같다. 시연 모드 값은 README 참고)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ev-policy
+  namespace: ev-charging
+data:
+  RESERVATION_SLOT_MINUTES: "30"
+  MAX_DAILY_RESERVATIONS: "3"
+  MAX_FAST_MINUTES: "60"
+  MAX_SLOW_MINUTES: "600"
+  MAX_DAILY_FAST_MINUTES: "60"
+  MAX_DAILY_SLOW_MINUTES: "600"
+  CHECK_IN_EARLY_SECONDS: "600"
+  NO_SHOW_GRACE_SECONDS: "300"
+  FULL_CHARGE_SECONDS: "3600"
+  SLOW_FULL_CHARGE_SECONDS: "32400"
+  MOVE_GRACE_SECONDS: "600"
+  NEXT_MOVE_GRACE_SECONDS: "300"
+---
+# ───────── MySQL ─────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  namespace: ev-charging
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: ev-charging
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          args: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: MYSQL_ROOT_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -uroot -e 'SELECT 1'"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: ev-charging
+spec:
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
+---
+# 테이블·샘플 데이터·서비스 계정을 맞추고 끝난다 (기존 데이터 유지). 10분 뒤 자동 삭제되므로 다시 apply하면 또 실행된다.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  namespace: ev-charging
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: db-init
+          image: chaewon223/ev-db-init:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - until MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -hmysql -uroot -e 'SELECT 1' >/dev/null 2>&1; do echo "MySQL 기다리는 중"; sleep 3; done; sh /database/apply.sh
+          envFrom:
+            - secretRef:
+                name: ev-secrets
+---
+# ───────── charger-service ─────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: charger-service
+  namespace: ev-charging
+spec:
+  replicas: 1   # 스케줄러(충전 완료·미이동 확인)가 있어 1개
+  selector:
+    matchLabels:
+      app: charger-service
+  template:
+    metadata:
+      labels:
+        app: charger-service
+    spec:
+      initContainers:
+        # db-init이 이 서비스 계정을 만들 때까지 기다린다
+        - name: wait-db
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until MYSQL_PWD=$DB_PASSWORD mysql --protocol=TCP -hmysql -ucharger_user charger_db -e 'SELECT 1 FROM chargers LIMIT 1' >/dev/null 2>&1; do echo 'DB 준비 기다리는 중'; sleep 3; done"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: CHARGER_DB_PASSWORD }
+      containers:
+        - name: charger-service
+          image: chaewon223/ev-charger-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          # 스프링이 다 뜬 뒤에만 요청을 보낸다 (뜨는 데 1분 가까이 걸릴 수 있음)
+          readinessProbe:
+            tcpSocket:
+              port: 8001
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          envFrom:
+            - configMapRef:
+                name: ev-policy
+          env:
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_NAME, value: charger_db }
+            - { name: DB_USER, value: charger_user }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: CHARGER_DB_PASSWORD }
+            - { name: RESERVATION_SERVICE_URL, value: "http://reservation-service:8002" }
+            - { name: NOTIFICATION_SERVICE_URL, value: "http://notification-service:8003" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: charger-service
+  namespace: ev-charging
+spec:
+  selector:
+    app: charger-service
+  ports:
+    - port: 8001
+      targetPort: 8001
+---
+# ───────── reservation-service ─────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reservation-service
+  namespace: ev-charging
+spec:
+  replicas: 1   # 스케줄러(미방문 확인)가 있어 1개
+  selector:
+    matchLabels:
+      app: reservation-service
+  template:
+    metadata:
+      labels:
+        app: reservation-service
+    spec:
+      initContainers:
+        - name: wait-db
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until MYSQL_PWD=$DB_PASSWORD mysql --protocol=TCP -hmysql -ureservation_user reservation_db -e 'SELECT 1 FROM users LIMIT 1' >/dev/null 2>&1; do echo 'DB 준비 기다리는 중'; sleep 3; done"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: RESERVATION_DB_PASSWORD }
+      containers:
+        - name: reservation-service
+          image: chaewon223/ev-reservation-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8002
+          # 스프링이 다 뜬 뒤에만 요청을 보낸다 (뜨는 데 1분 가까이 걸릴 수 있음)
+          readinessProbe:
+            tcpSocket:
+              port: 8002
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          envFrom:
+            - configMapRef:
+                name: ev-policy
+          env:
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_NAME, value: reservation_db }
+            - { name: DB_USER, value: reservation_user }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: RESERVATION_DB_PASSWORD }
+            - { name: CHARGER_SERVICE_URL, value: "http://charger-service:8001" }
+            - { name: NOTIFICATION_SERVICE_URL, value: "http://notification-service:8003" }
+            - name: DEMO_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: DEMO_PASSWORD }
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: ADMIN_USERNAME }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: ADMIN_PASSWORD }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reservation-service
+  namespace: ev-charging
+spec:
+  selector:
+    app: reservation-service
+  ports:
+    - port: 8002
+      targetPort: 8002
+---
+# ───────── notification-service ─────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: ev-charging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      initContainers:
+        - name: wait-db
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until MYSQL_PWD=$DB_PASSWORD mysql --protocol=TCP -hmysql -unotification_user notification_db -e 'SELECT 1 FROM notifications LIMIT 1' >/dev/null 2>&1; do echo 'DB 준비 기다리는 중'; sleep 3; done"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: NOTIFICATION_DB_PASSWORD }
+      containers:
+        - name: notification-service
+          image: chaewon223/ev-notification-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8003
+          # 스프링이 다 뜬 뒤에만 요청을 보낸다 (뜨는 데 1분 가까이 걸릴 수 있음)
+          readinessProbe:
+            tcpSocket:
+              port: 8003
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          env:
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_NAME, value: notification_db }
+            - { name: DB_USER, value: notification_user }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ev-secrets, key: NOTIFICATION_DB_PASSWORD }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: ev-charging
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - port: 8003
+      targetPort: 8003
+---
+# ───────── 손님 화면 (외부 공개: http://localhost) ─────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: ev-charging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: chaewon223/ev-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: ev-charging
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# ───────── 관리자 화면 (공개 안 함: kubectl port-forward로 접속) ─────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-frontend
+  namespace: ev-charging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-frontend
+  template:
+    metadata:
+      labels:
+        app: admin-frontend
+    spec:
+      containers:
+        - name: admin-frontend
+          image: chaewon223/ev-admin-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-frontend
+  namespace: ev-charging
+spec:
+  selector:
+    app: admin-frontend
+  ports:
+    - port: 80
+      targetPort: 80

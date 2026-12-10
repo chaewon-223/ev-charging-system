@@ -15,6 +15,8 @@
 > **pull 받은 뒤 꼭 [UPDATE_NOTES.md](UPDATE_NOTES.md)를 보세요.** 날짜별로 "할 일"(특히 `.env`에서 지우거나 바꿀 값)이 정리돼 있어요.
 > Claude Code에서는 "UPDATE_NOTES 보고 내 .env 확인해줘"라고 하면 돼요.
 
+- **Kubernetes 배포 파일 `k8s.yaml`이 생겼어요.** 실행 방법은 아래 "Kubernetes로 실행". compose 실행 방법은 그대로예요
+
 - **예약 시간이 30분 단위**예요 (매시 00·30분 시작). `.env`에 `RESERVATION_SLOT_MINUTES=15`가 남아 있으면 지우세요
 - **예약할 때 이용 시간을 고르고**, "지금 배터리 → 목표"를 넣으면 필요한 시간을 추천해요. 충전 중 바로 다음 칸이 비어 있으면 **[30분 연장]**
 - 충전 시간은 **실제처럼**: 0→100% 급속 1시간, 완속 9시간 (64kWh 배터리 가정)
@@ -75,13 +77,53 @@
 - Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`
 - 테스트: `charger-service` 폴더에서 `./mvnw test` (JDK 17 이상)
 
+## Kubernetes로 실행 (Docker Desktop)
+`k8s.yaml` 하나에 전부 들어 있어요. 모두 `ev-charging` 네임스페이스에 만들어져서 다른 실습(`default`의 mysql 등)과 겹치지 않아요.
+
+```powershell
+# 0) compose로 띄운 게 있으면 멈추기 (메모리 부족·8089 포트 충돌 방지, 데이터는 유지)
+docker compose stop
+# 1) 쿠버네티스 대상을 Docker Desktop으로 (stud03 아님)
+kubectl config use-context docker-desktop
+# 2) 이미지 빌드
+docker build -t chaewon223/ev-db-init ./database
+docker build -t chaewon223/ev-charger-service ./charger-service
+docker build -t chaewon223/ev-reservation-service ./reservation-service
+docker build -t chaewon223/ev-notification-service ./notification-service
+docker build --target user -t chaewon223/ev-frontend ./frontend
+docker build --target admin -t chaewon223/ev-admin-frontend ./frontend
+# 3) Docker Hub에 올리기 (docker login 필요)
+docker push chaewon223/ev-db-init
+docker push chaewon223/ev-charger-service
+docker push chaewon223/ev-reservation-service
+docker push chaewon223/ev-notification-service
+docker push chaewon223/ev-frontend
+docker push chaewon223/ev-admin-frontend
+# 4) 배포하고 모두 Running(1/1)이 될 때까지 보기 (스프링이 뜨는 데 1~2분)
+kubectl apply -f k8s.yaml
+kubectl get pods -n ev-charging -w
+```
+
+| 화면 | 주소 |
+|---|---|
+| 손님 화면 | **http://127.0.0.1/** (LoadBalancer 80번) |
+| 관리자 화면 | `kubectl port-forward -n ev-charging svc/admin-frontend 8089:80` 실행해 둔 채로 http://localhost:8089/ |
+
+- **`http://localhost`가 가끔 안 열리고 `127.0.0.1`은 되는 이유**: Windows의 WSL(`wslrelay`)이 `[::1]:80`을 중복으로 잡아서 일부 요청이 끊겨요(8088 때와 같은 문제). 브라우저 주소는 `127.0.0.1`을 쓰세요.
+- 이미지는 `imagePullPolicy: IfNotPresent`라 내 PC에서 빌드만 해도 실행돼요. push는 다른 PC·클러스터에서 받기 위한 것. 팀원은 `chaewon223` 계정에 push할 수 없으니 이미지 이름을 자기 계정으로 바꿔야 해요.
+- 코드를 바꾼 뒤: 해당 이미지를 다시 빌드하고 `kubectl rollout restart deploy/charger-service -n ev-charging`
+- 상태·로그: `kubectl get pods -n ev-charging`, `kubectl logs -n ev-charging deploy/reservation-service`
+- 지우기(DB 데이터 포함): `kubectl delete namespace ev-charging`
+- 비밀번호는 `k8s.yaml`의 Secret `ev-secrets`(개발용 기본값), 시간·횟수 정책은 ConfigMap `ev-policy`. 시연 모드는 ConfigMap 값을 바꾸고 apply 후 `rollout restart`
+- 메모리가 부족하면(Docker Desktop 기본 약 8GB) 다른 실습의 Pod를 줄이세요. 부족하면 API 서버가 응답하지 않아요(`TLS handshake timeout`).
+
 ## 구조
 - `charger-service/` 충전소·충전기, 충전 시뮬레이션·차량 이동·미이동 경고, 충전기 점검 (8001)
 - `frontend/` 손님·관리자 화면. 서로 다른 이미지·컨테이너로 실행 (nginx)
 - `database/` 테이블, 샘플 데이터, DB 계정
 - `reservation-service/` 회원·로그인, 관리자 로그인, 예약·대기·방문 확인·미방문 (8002)
 - `notification-service/` 알림 (8003)
-- 예정: `k8s/`
+- `k8s.yaml` Kubernetes 배포 (네임스페이스 `ev-charging`), `database/Dockerfile`은 K8s용 DB 준비 이미지
 
 ## 공통 규칙
 - Java 17, Spring Boot 4.0.5, 패키지 `com.evcharging.<서비스>`
