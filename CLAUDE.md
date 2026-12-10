@@ -35,7 +35,7 @@
 - 하루 제한: 3회(종류 합산) + 종류별 총 시간 급속 60분·완속 600분 (`MAX_DAILY_RESERVATIONS`, `MAX_DAILY_FAST_MINUTES`, `MAX_DAILY_SLOW_MINUTES`). 날짜는 예약 시작 기준.
 - 충전 시뮬레이션은 실제처럼 0→100% 급속 1시간(`FULL_CHARGE_SECONDS`), 완속 9시간(`SLOW_FULL_CHARGE_SECONDS`). 시연할 때만 `.env`로 줄인다. 취소하면 돌려주고 미방문은 돌려주지 않는다.
 - 충전이 끝나면 차량 이동 유예 10분, 바로 뒤에 다음 예약이 있으면 5분(`NEXT_MOVE_GRACE_SECONDS`). 앞 차가 충전기에 있는 동안 다음 예약자의 미방문 시계는 멈춘다.
-- 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`(분), `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속, 완속은 3배), `MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
+- 시간 정책은 환경변수(초 단위): `RESERVATION_SLOT_MINUTES`(분), `CHECK_IN_EARLY_SECONDS`, `NO_SHOW_GRACE_SECONDS`, `FULL_CHARGE_SECONDS`(급속 완충), `SLOW_FULL_CHARGE_SECONDS`(완속 완충), `MOVE_GRACE_SECONDS`, `NEXT_MOVE_GRACE_SECONDS`. 시연 모드 값은 README 참고.
 - 방문 확인은 예약 시작 전(`CHECK_IN_EARLY_SECONDS`)부터 가능하지만 충전은 예약 시작 시각부터만 가능하다(앞 시간 예약자 보호).
 - 손님 nginx 포트는 기본 127.0.0.1에만 연다(`FRONTEND_BIND`). Windows에서 0.0.0.0으로 열면 wslrelay가 같은 포트를 중복으로 잡아 요청이 끊긴다.
 - 충전기 점검 시작: charger-service가 상태를 MAINTENANCE로 먼저 바꾼 뒤 reservation-service `/internal/reservations/chargers/{id}/maintenance`를 부른다. 충전을 시작하지 않은 남은 예약(확정·방문 확인)은 같은 충전소·같은 종류의 그 시간이 빈 충전기로 옮기고, 없으면 취소한다(횟수 돌려줌, 대기자 배정 안 함). 둘 다 손님에게 알림. 예약 서비스 연결 실패 시 점검은 유지하고 관리자에게 직접 취소하라고 안내한다.
@@ -61,7 +61,7 @@
 
 ## 현재 상태
 - 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림·도움말), 도움말(FAQ: 정책 숫자는 `/api/reservations/policy`·`/api/chargers/policy`에서 받아 표시), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션(경과 시간·충전량·진행률 표시)·차량 이동·미이동 경고(패널티), 예약하기 화면 충전소 지도(Leaflet+OpenStreetMap, `stations.latitude/longitude`), 알림, 관리자 로그인·관리 화면(처리 필요 상자, 오늘 통계(충전량·요금·충전소별 예약률·시간대별 예약 수, 화면에서 계산), 마지막 갱신 시각·연결 상태, 점검 시 남은 예약 옮기기·취소, 충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
-- 남은 것(여유 있으면): 대기 방식 개선(같은 유형 충전기가 모두 찼을 때만 대기), 관리자 충전소 관리
+- 남은 것(여유 있으면): 관리자 충전소 관리
 - Kubernetes 배포는 사용자가 나중에 직접 진행한다. 먼저 만들거나 제안하지 않는다.
 
 ## 아직 정하지 않은 것 (임의로 확정하지 말고 사용자에게 묻기)
