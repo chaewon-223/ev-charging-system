@@ -33,4 +33,23 @@ class RelevantLinesTest {
     void 충전소_질문은_충전소별() {
         assertEquals(true, AdminAnalysisService.relevant("어느 충전소가 제일 바빠?", lines).contains("[충전소별] 한국공학대"));
     }
+
+    private static StatsFormatter.TaggedChart chart(String title, String... tags) {
+        return new StatsFormatter.TaggedChart(List.of(tags), new StatsFormatter.Chart("bar", title, null, List.of()));
+    }
+
+    private final List<StatsFormatter.TaggedChart> charts = List.of(
+            chart("문제", "요약", "문제 합계"), chart("시간대", "요약", "시간대별 예약(취소 제외)", "미방문 많은 시간대"),
+            chart("충전소", "요약", "충전소별"), chart("미이동", "차량 미이동 경고"), chart("고장", "고장 신고"));
+
+    private List<String> titles(String q) {
+        return AdminAnalysisService.charts(q, charts).stream().map(StatsFormatter.Chart::title).toList();
+    }
+
+    @Test
+    void 그래프는_질문_주제_순서로_3개까지() {
+        assertEquals(List.of("문제", "고장", "미이동"), titles("최근 문제 얼마나 있어?"));
+        assertEquals(List.of("문제", "시간대", "충전소"), titles("지난주 운영 요약해줘"));
+        assertEquals(List.of("고장"), titles("고장 신고 많은 곳?"));
+    }
 }

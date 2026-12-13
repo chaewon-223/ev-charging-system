@@ -148,6 +148,47 @@ section { scroll-margin-top: 70px; }
 .ai-answer.loading::after { content: ""; display: inline-block; width: 1em; animation: ai-dots 1.2s steps(4) infinite; }
 @keyframes ai-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 .ai-answer.unavailable { background: #fff7e6; border-color: #f0d08a; }
+/* AI 답: 핵심 한 줄 + 근거 목록 + 조치 제안 상자 */
+.ai-answer:not(.loading):not(.unavailable) { white-space: normal; }
+.ai-answer p { margin: 0; }
+.ai-headline { font-size: 17px; font-weight: 700; color: #14274e; }
+.ai-points { margin: 8px 0 0; padding-left: 18px; }
+.ai-points li { margin: 2px 0; }
+.ai-tip { margin-top: 10px !important; padding: 8px 12px; border-radius: 8px; background: #fff; border-left: 4px solid var(--accent); }
+.ai-tip strong { margin-right: 8px; color: var(--accent); }
+/* AI 그래프 */
+.ai-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.ai-charts:empty { display: none; }
+.ai-chart { margin: 0; padding: 12px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+.ai-chart figcaption { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-weight: 600; font-size: 14px; }
+.ai-chart-note { font-weight: 400; font-size: 12px; color: var(--text-sub); }
+.ai-chart-note::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; background: #d9534f; vertical-align: -1px; }
+.ai-chart-empty { margin: 0; font-size: 13px; color: var(--text-sub); }
+.ai-chart-bars { list-style: none; margin: 0; padding: 0; }
+.ai-chart-bars li { position: relative; outline: none; }
+.ai-bar { position: absolute; background: var(--accent); opacity: 0.7; overflow: hidden; display: flex; }
+.ai-chart-bars li.peak .ai-bar { opacity: 1; }
+.ai-bar-part { background: #d9534f; flex: none; }
+.ai-bar.all-part { background: #d9534f; }
+.ai-bar-value { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); }
+.ai-bar-label { font-size: 12px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-chart-bars li:hover::after, .ai-chart-bars li:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; top: -4px;
+  transform: translate(-50%, -100%); padding: 4px 8px; border-radius: 6px; background: #1f2933; color: #fff; font-size: 12px;
+  white-space: nowrap; pointer-events: none; z-index: 2; }
+/* 세로 막대 (시간대·요일·날짜) */
+.ai-chart.column .ai-chart-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.ai-chart.column li { display: grid; grid-template-rows: 16px 110px 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ai-chart.column .ai-plot { position: relative; border-bottom: 1px solid var(--line); }
+.ai-chart.column .ai-bar { left: 12%; right: 12%; bottom: 0; border-radius: 3px 3px 0 0; flex-direction: column-reverse; }
+.ai-chart.column .ai-bar-part { width: 100%; }
+.ai-chart.column .ai-bar-value, .ai-chart.column .ai-bar-label { text-align: center; overflow: visible; }
+/* 가로 막대 (순위) */
+.ai-chart.bar li { display: grid; grid-template-columns: minmax(70px, 38%) 1fr 34px; align-items: center; gap: 8px; height: 26px; }
+.ai-chart.bar .ai-plot { position: relative; height: 14px; border-radius: 4px; background: var(--bg); }
+.ai-chart.bar .ai-bar { left: 0; top: 0; bottom: 0; border-radius: 4px; flex-direction: row-reverse; }
+.ai-chart.bar .ai-bar-part { height: 100%; }
+.ai-chart.bar .ai-bar-label { color: var(--text); }
+.ai-chart.bar .ai-bar-value { text-align: right; }
 .ai-meta { margin: 6px 0 0; font-size: 12px; color: var(--text-sub); }
 .ai-data { margin-top: 10px; font-size: 13px; }
 .ai-data summary, .ai-sample summary { cursor: pointer; color: var(--text-sub); }

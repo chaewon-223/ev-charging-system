@@ -52,6 +52,74 @@
     }));
   }
 
+  // ---- 답: 첫 줄 = 핵심, "- " = 근거, "조치 제안:" = 강조 상자 ----
+  function renderAnswer(box, text) {
+    box.className = 'ai-answer';
+    const lines = text.split('\n').map((l) => l.replace(/\*\*/g, '').trim()).filter(Boolean);
+    const nodes = [];
+    let list = null;
+    lines.forEach((line, index) => {
+      const bullet = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+      if (/^조치\s*제안\s*[:：]/.test(line)) {
+        const tip = createElement('p', 'ai-tip');
+        tip.append(createElement('strong', '', '조치 제안'), document.createTextNode(line.replace(/^조치\s*제안\s*[:：]\s*/, '')));
+        nodes.push(tip);
+        list = null;
+      } else if (bullet && index > 0) {
+        if (!list) { list = createElement('ul', 'ai-points'); nodes.push(list); }
+        // 근거는 3줄까지만 (나머지는 그래프와 "근거 데이터"에서 볼 수 있어요)
+        if (list.children.length < 3) list.appendChild(createElement('li', '', bullet[1]));
+      } else {
+        nodes.push(createElement('p', index === 0 ? 'ai-headline' : '', bullet ? bullet[1] : line));
+        list = null;
+      }
+    });
+    box.replaceChildren(...nodes);
+  }
+
+  // ---- 그래프 (서버가 질문에 맞게 골라 준 것, 최대 3개) ----
+  function renderChart(c) {
+    const card = createElement('figure', `ai-chart ${c.kind}`);
+    const title = createElement('figcaption', '', c.title);
+    if (c.note) title.appendChild(createElement('span', 'ai-chart-note', c.note));
+    card.appendChild(title);
+    const peak = Math.max(1, ...c.bars.map((b) => b.value));
+    const top = Math.max(...c.bars.map((b) => b.value));
+    const total = c.bars.reduce((acc, b) => acc + b.value, 0);
+    if (total === 0) {
+      card.appendChild(createElement('p', 'ai-chart-empty', '이 기간에는 기록이 없어요.'));
+      return card;
+    }
+    const list = createElement('ol', 'ai-chart-bars');
+    const many = c.bars.length > 12; // 24시간처럼 많으면 라벨을 3칸마다
+    c.bars.forEach((b, i) => {
+      const li = createElement('li', b.value === top && top > 0 ? 'peak' : '');
+      const tip = `${b.label} ${b.value}건${b.part ? ` (미방문 ${b.part})` : ''}`;
+      li.dataset.tip = tip;
+      li.tabIndex = 0;
+      li.setAttribute('aria-label', tip);
+      const plot = createElement('span', 'ai-plot');
+      const bar = createElement('span', 'ai-bar');
+      const size = `${(b.value / peak) * 100}%`;
+      if (c.kind === 'column') bar.style.height = size; else bar.style.width = size;
+      if (b.part > 0 && b.part < b.value) {
+        const part = createElement('span', 'ai-bar-part');
+        part.style[c.kind === 'column' ? 'height' : 'width'] = `${(b.part / b.value) * 100}%`;
+        bar.appendChild(part);
+      } else if (b.part > 0) {
+        bar.classList.add('all-part');
+      }
+      plot.appendChild(bar);
+      const label = createElement('span', 'ai-bar-label', many && i % 3 !== 0 ? '' : b.label);
+      const value = createElement('span', 'ai-bar-value',
+        c.kind === 'column' && b.value !== top ? '' : `${b.value}`);
+      if (c.kind === 'column') li.append(value, plot, label); else li.append(label, plot, value);
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+    return card;
+  }
+
   let busy = false;
   async function ask(question) {
     const q = question.trim();
@@ -63,6 +131,7 @@
     $('ai-question-echo').textContent = `Q. ${q}`;
     $('ai-facts').replaceChildren();
     $('ai-data-lines').replaceChildren();
+    $('ai-charts').replaceChildren();
     $('ai-meta').textContent = '';
     const answer = $('ai-answer');
     answer.className = 'ai-answer loading';
@@ -75,10 +144,10 @@
         body: JSON.stringify({ question: q }),
       });
       renderFacts(r.facts);
+      $('ai-charts').replaceChildren(...(r.charts || []).map(renderChart));
       $('ai-data-lines').replaceChildren(...r.data_lines.map((line) => createElement('li', '', line)));
       if (r.ai_available) {
-        answer.className = 'ai-answer';
-        answer.textContent = r.answer;
+        renderAnswer(answer, r.answer);
       } else {
         answer.className = 'ai-answer unavailable';
         answer.textContent = `${r.ai_error}\n아래 "AI가 본 근거 데이터"에서 숫자는 그대로 확인할 수 있어요.`;
