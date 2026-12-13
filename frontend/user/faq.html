@@ -15,6 +15,23 @@
     <p class="page-subtitle">자주 묻는 질문이에요. 시간과 요금은 지금 서버에 설정된 값이에요.</p>
     <p id="message" class="message" role="status" hidden></p>
 
+    <!-- AI 도우미 (Gemma): 아래 도움말 내용으로만 답한다. 답의 근거 항목은 ai-service의 resources/customer/faq.txt -->
+    <!-- 이 페이지의 도움말 글을 바꾸면 faq.txt도 같이 바꾼다 (질문 글자는 summary와 같게) -->
+    <section class="faq-chat" aria-labelledby="chat-title">
+      <div class="faq-chat-head">
+        <h2 id="chat-title">AI에게 물어보기 <span class="ai-badge">Gemma</span></h2>
+        <span id="ai-status" class="ai-status" role="status">AI 연결 확인 중…</span>
+      </div>
+      <p class="faq-chat-hint">아래 도움말 내용으로 답해요. 내 예약·충전 기록은 볼 수 없으니 [내 예약]에서 확인하세요.</p>
+      <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" class="chat-input" type="text" maxlength="200" autocomplete="off"
+          placeholder="예: 늦으면 어떻게 돼요?" aria-label="질문">
+        <button id="chat-submit" class="button primary" type="submit">질문</button>
+      </form>
+      <div id="chat-examples" class="chat-examples" aria-label="예시 질문"></div>
+    </section>
+
     <!-- 숫자는 data-p(정책 이름)·data-unit(sec, min, won, num)으로 faq.js가 채운다 -->
     <h2>예약</h2>
     <div class="faq-list">

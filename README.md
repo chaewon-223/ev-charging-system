@@ -20,6 +20,7 @@
   - 노트북의 gemma3:1b는 **개발 확인용**이라 답이 엉성해요. 시연은 학교 클러스터(stud03)의 **gemma3:12b**로 할 예정이고, 같은 질문으로 답 품질을 확인했어요
   - **관리자 AI 분석**(관리자 화면 맨 위 [AI 분석]): "최근 일주일 문제 얼마나 있어?", "언제 이용자가 많았어?"처럼 물으면 Gemma가 통계를 보고 브리핑해요. 숫자는 서버가 세고 AI는 해석만 해요
   - [시연용 지난 기록] → [지난 2주 기록 만들기]: 시연 회원(시연회원01~20, 로그인 불가)의 지난 2주 예약·충전·미방문·미이동·고장 신고를 만들어요. 실제 회원 기록은 건드리지 않아요
+  - **도움말 챗봇**(손님 [도움말] 맨 위 [AI에게 물어보기]): "늦으면 어떻게 돼요?"처럼 물으면 관련 도움말을 찾아 Gemma가 답하고, [관련 도움말]을 누르면 그 항목이 열려요. AI가 꺼져 있으면 관련 도움말 원문으로 대신 답해요. **도움말 글(`frontend/user/faq.html`)을 바꾸면 `ai-service/src/main/resources/customer/faq.txt`도 같이 바꿔 주세요**
   - **고객 AI 도우미는 팀원 담당**이에요: `ai-service`의 `controller/customer`, `service/customer`(설명은 `controller/customer/package-info.java`)와 `frontend/user/`. 주소는 `/api/ai/...`(손님 nginx에 연결돼 있고 로그인하면 `X-User-Id` 헤더가 와요)
 - 서비스 하나만 다시 빌드했으면(`docker compose up -d --build ai-service` 등) **`docker compose restart frontend admin-frontend`도 해 주세요.** nginx가 예전 주소를 기억해서 504가 나요 (전체 `docker compose up -d --build`는 자동으로 다시 시작돼요)
 - **Kubernetes 배포 파일 `k8s.yaml`이 생겼어요.** 실행 방법은 아래 "Kubernetes로 실행". compose 실행 방법은 그대로예요

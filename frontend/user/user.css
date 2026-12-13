@@ -181,6 +181,45 @@ a.button { display: inline-block; text-decoration: none; }
 .faq-item p, .faq-item ul { margin: 0 16px 12px; font-size: 14px; line-height: 1.6; }
 .faq-item ul { padding-left: 20px; }
 .faq-item b { color: var(--accent); }
+.faq-item.flash { animation: faq-flash 1.6s ease-out; }
+@keyframes faq-flash { from { background: #e3f4ec; } to { background: transparent; } }
+
+/* ---- 도움말 AI 도우미 (Gemma) ---- */
+.faq-chat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 8px; }
+.faq-chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.faq-chat-head h2 { margin: 0; }
+.faq-chat-hint { margin: 6px 0 10px; font-size: 13px; color: var(--text-sub); }
+.ai-badge { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: #e3f4ec; color: var(--accent);
+  font-size: 12px; font-weight: 600; vertical-align: middle; }
+.ai-status { font-size: 13px; color: var(--text-sub); }
+.ai-status::before { content: "●"; margin-right: 4px; color: var(--line); }
+.ai-status.ok::before { color: #2e8b57; }
+.ai-status.wait::before { color: #c08a00; }
+.ai-status.bad::before { color: #a12626; }
+.chat-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
+  max-height: 420px; overflow-y: auto; }
+.chat-log:not(:empty) { margin-bottom: 10px; }
+.chat-msg { max-width: 85%; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+.chat-msg p { margin: 0; }
+.chat-msg p + p { margin-top: 4px; }
+.chat-msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.chat-msg.bot { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.chat-msg.loading { color: var(--text-sub); }
+.chat-msg.error { align-self: flex-start; background: #fdecec; color: #a12626; }
+.chat-note { font-size: 13px; color: var(--text-sub); }
+.chat-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text-sub); }
+.chat-source { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--accent); cursor: pointer; }
+.chat-source:hover { border-color: var(--accent); }
+.chat-meta { margin-top: 6px !important; font-size: 12px; color: var(--text-sub); }
+.chat-form { display: flex; gap: 8px; }
+.chat-input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.chat-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-form .button { padding: 10px 18px; font-size: 15px; }
+.chat-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chat-chip { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); cursor: pointer; }
+.chat-chip:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ---- UI 개선 ---- */
 /* 화면 위 다음 행동 버튼 (예: 예약 직후 충전 화면으로) */
