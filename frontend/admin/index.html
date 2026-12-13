@@ -12,6 +12,7 @@
     <div class="top-bar-inner">
       <span class="brand">EV 충전 관리자</span>
       <nav class="main-nav" aria-label="관리 메뉴">
+        <a class="nav-link" href="#ai">AI 분석</a>
         <a class="nav-link" href="#chargers">충전기</a>
         <a class="nav-link" href="#reservations">예약·대기</a>
         <a class="nav-link" href="#sessions">충전 현황</a>
@@ -39,6 +40,41 @@
       <div class="summary-group"><h2 class="summary-title">충전기 상태</h2><dl id="summary-chargers" class="summary"></dl></div>
       <div class="summary-group"><h2 class="summary-title">오늘 운영</h2><dl id="summary-today" class="summary"></dl></div>
     </div>
+
+    <section id="ai" class="ai-panel">
+      <div class="ai-head">
+        <h2>AI 분석 <span class="ai-badge">Gemma</span></h2>
+        <span id="ai-status" class="ai-status" role="status">AI 연결 확인 중…</span>
+      </div>
+      <p class="section-desc">운영 기록에 대해 물어보면 Gemma가 통계를 보고 브리핑해요. 숫자는 서버가 직접 세고, AI는 해석만 해요.
+        기간을 말하지 않으면 최근 7일이에요 (오늘·어제·이번 주·지난주·최근 14일·한 달 등).</p>
+      <form id="ai-form" class="ai-form">
+        <input id="ai-question" class="ai-input" type="text" maxlength="300" autocomplete="off"
+               placeholder="예) 최근 일주일 문제 발생한 거 얼마나 있어?" aria-label="AI에게 질문">
+        <button id="ai-submit" class="button primary" type="submit">분석</button>
+      </form>
+      <div id="ai-examples" class="ai-examples" aria-label="예시 질문"></div>
+      <div id="ai-result" class="ai-result" aria-live="polite" hidden>
+        <p id="ai-question-echo" class="ai-question-echo"></p>
+        <dl id="ai-facts" class="summary ai-facts"></dl>
+        <div id="ai-answer" class="ai-answer"></div>
+        <p id="ai-meta" class="ai-meta"></p>
+        <details class="ai-data">
+          <summary>AI가 본 근거 데이터</summary>
+          <ul id="ai-data-lines" class="ai-data-lines"></ul>
+        </details>
+      </div>
+      <details class="ai-sample">
+        <summary>시연용 지난 기록</summary>
+        <p class="section-desc">분석할 기록이 적을 때, 시연 회원(시연회원01~20, 로그인 불가)의 지난 2주 이용 기록을 만들어요.
+          실제 회원 기록은 건드리지 않고, 다시 만들면 이전 시연 기록은 지워져요.</p>
+        <div class="ai-sample-actions">
+          <button id="sample-create" class="button" type="button">지난 2주 기록 만들기</button>
+          <button id="sample-delete" class="button" type="button">시연 기록 지우기</button>
+          <span id="sample-result" class="ai-meta" role="status"></span>
+        </div>
+      </details>
+    </section>
 
     <section id="chargers">
       <details class="fold" open>
@@ -128,5 +164,6 @@
 
   <script src="/assets/common.js"></script>
   <script src="/admin/app.js"></script>
+  <script src="/admin/ai.js"></script>
 </body>
 </html>

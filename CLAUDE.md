@@ -23,9 +23,12 @@
 
 ## 결정
 - 백엔드: Java 17, Spring Boot 4.0.5, Maven. 화면: HTML/CSS/JS + nginx
-- 서비스 3개: charger(8001), reservation(8002), notification(8003). 통신은 REST
+- 서비스 4개: charger(8001), reservation(8002), notification(8003), ai(8004). 통신은 REST
+- AI: `ai-service`가 Ollama의 Gemma를 부른다(`OLLAMA_URL`, `OLLAMA_MODEL`). compose는 같이 뜨는 `ollama` + gemma3:1b(개발 확인용), 시연은 stud03 클러스터의 `ollama.default.svc.cluster.local:11434` gemma3:12b 예정. ai-service는 DB가 없고 숫자는 각 서비스의 `/internal/stats/...`로 받아 코드가 정리하며 AI는 해석·추천만 한다(AI가 SQL을 만들지 않음). Ollama 연결이 안 돼도 다른 기능과 근거 데이터는 동작한다.
+- AI 분담: 관리자 AI 분석(`ai-service`의 `admin` 패키지, `frontend/admin/ai.js`)은 사용자, 고객 AI 도우미(`customer` 패키지, `frontend/user/`, 주소 `/api/ai/...`)는 팀원. 공통 파일(compose·k8s·nginx·`client/GemmaClient`)을 바꾸면 서로 알린다.
+- 시연용 지난 기록: 시연 회원(`sample_` 아이디, 가입 규칙상 만들 수 없음, 로그인 불가)의 지난 기록만 만들고 지운다. 실제 회원 기록은 건드리지 않는다.
 - MySQL 1대에 스키마 3개. 서비스마다 전용 DB 계정으로 자기 스키마만 접근하고, 스키마 간 외래키를 두지 않는다.
-- 개발은 Docker Compose, 배포는 Docker Desktop Kubernetes (stud03은 쓰지 않음)
+- 개발은 Docker Compose, 배포는 Docker Desktop Kubernetes(`k8s.yaml`). stud03은 시연 때 학교 Gemma 12b를 쓰려고 검토 중 (배포 방식은 아직 정하지 않음)
 - 화면 분리: 손님 8088(`frontend`), 관리자 8089(`admin-frontend`, 127.0.0.1 전용). 손님 화면에 관리자 링크·파일·`/api/admin` 경로를 넣지 않는다. 관리자 API는 `/api/admin/...`으로 만들고 `nginx.admin.conf`에만 연결한다.
 - Kubernetes에서도 관리자 화면과 백엔드 서비스는 ClusterIP로 두고 손님 화면만 외부에 공개한다.
 - 예약은 오늘 것만 받는다. 날짜 선택 없이 서버가 한국 시간의 오늘로 정하고 손님은 시간만 고른다(특정 날짜로 고정하지 않음). 지난 시간은 예약할 수 없고, DB에는 날짜와 시간을 함께 저장한다.
@@ -61,6 +64,8 @@
 
 ## 현재 상태
 - 완료: 로그인·회원가입, 손님 메뉴별 페이지(홈·예약하기·충전·내 예약·알림·도움말), 도움말(FAQ: 정책 숫자는 `/api/reservations/policy`·`/api/chargers/policy`에서 받아 표시), 오늘 예약·취소, 대기·자동 배정, 방문 확인·미방문 자동 취소, 충전 시뮬레이션(경과 시간·충전량·진행률 표시)·차량 이동·미이동 경고(패널티), 예약하기 화면 충전소 지도(Leaflet+OpenStreetMap, `stations.latitude/longitude`), 알림, 관리자 로그인·관리 화면(처리 필요 상자, 오늘 통계(충전량·요금·충전소별 예약률·시간대별 예약 수, 화면에서 계산), 마지막 갱신 시각·연결 상태, 점검 시 남은 예약 옮기기·취소, 충전기 점검, 오늘 예약·대기, 관리자 취소, 충전 현황, 회원별 패널티)
+- 완료(AI): 관리자 AI 분석(질문형 통계 브리핑, 기간 읽기, 근거 데이터 표시, 시연용 지난 기록 만들기·지우기)
+- 진행 중: 고객 AI 도우미(팀원), stud03 배포용 설정(Gemma 12b 사용)
 - 남은 것(여유 있으면): 관리자 충전소 관리
 - Kubernetes: `k8s.yaml`(네임스페이스 `ev-charging`, 이미지 `chaewon223/ev-*`, `database/Dockerfile`=db-init 이미지). 손님 화면만 LoadBalancer 80, 관리자·백엔드·DB는 ClusterIP(관리자는 port-forward). 서비스 이름·포트는 compose와 같게 둔다(nginx 설정 공유). 빌드·push·apply는 사용자가 직접 한다.
 

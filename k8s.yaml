@@ -325,6 +325,141 @@ spec:
     - port: 8003
       targetPort: 8003
 ---
+# ───────── AI: Ollama(Gemma) + ai-service ─────────
+# 학교 클러스터처럼 이미 Ollama가 있으면 OLLAMA_URL만 그쪽으로 바꾸고 아래 ollama·ollama-pull은 빼도 된다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ev-ai
+  namespace: ev-charging
+data:
+  OLLAMA_URL: "http://ollama:11434"
+  OLLAMA_MODEL: "gemma3:1b"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-data
+  namespace: ev-charging
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: ev-charging
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 11434
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: ev-charging
+spec:
+  selector:
+    app: ollama
+  ports:
+    - port: 11434
+      targetPort: 11434
+---
+# 모델을 처음 한 번 내려받는다 (이미 있으면 금방 끝남). 10분 뒤 자동 삭제.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ollama-pull
+  namespace: ev-charging
+spec:
+  backoffLimit: 20
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: pull
+          image: ollama/ollama:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - until ollama list >/dev/null 2>&1; do echo "Ollama 기다리는 중"; sleep 3; done; ollama pull $OLLAMA_MODEL
+          env:
+            - { name: OLLAMA_HOST, value: "ollama:11434" }
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef: { name: ev-ai, key: OLLAMA_MODEL }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-service
+  namespace: ev-charging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-service
+  template:
+    metadata:
+      labels:
+        app: ai-service
+    spec:
+      containers:
+        - name: ai-service
+          image: chaewon223/ev-ai-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8004
+          readinessProbe:
+            tcpSocket:
+              port: 8004
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          envFrom:
+            - configMapRef:
+                name: ev-ai
+          env:
+            - { name: CHARGER_SERVICE_URL, value: "http://charger-service:8001" }
+            - { name: RESERVATION_SERVICE_URL, value: "http://reservation-service:8002" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-service
+  namespace: ev-charging
+spec:
+  selector:
+    app: ai-service
+  ports:
+    - port: 8004
+      targetPort: 8004
+---
 # ───────── 손님 화면 (외부 공개: http://localhost) ─────────
 apiVersion: apps/v1
 kind: Deployment

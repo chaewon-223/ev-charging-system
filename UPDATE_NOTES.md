@@ -15,6 +15,18 @@ docker compose up -d --build
 
 ---
 
+## 2026-12-13 · AI(Gemma): ai-service·ollama 추가, 관리자 AI 분석
+**할 일**
+- [ ] 그냥 `docker compose up -d --build` (처음엔 Ollama 이미지·gemma3:1b 모델을 내려받아 몇 분 걸려요)
+- [ ] `.env`가 있으면 아래 두 줄은 **넣지 않아도 돼요** (기본값 사용). 다른 모델을 쓰고 싶을 때만 `OLLAMA_MODEL=gemma3:4b` 같은 식으로
+
+**바뀐 점**
+- 새 서비스 `ai-service`(127.0.0.1:8004), `ollama`, 모델 받는 `ollama-pull`(받고 끝남)
+- 관리자 화면 [AI 분석], [시연용 지난 기록]. 시연 회원 `sample_01`~`sample_20`(이름 시연회원01~20)이 생겨요. 로그인은 안 돼요
+- reservation·charger 서비스에 `/internal/stats/...`, `/internal/sample-history` 추가 (nginx에는 연결 안 함)
+- 손님 nginx에 `/api/ai/` (고객 AI 도우미용), 관리자 nginx에 `/api/admin/ai/`
+- compose의 frontend·admin-frontend가 백엔드가 다시 만들어지면 같이 다시 시작됨 (504 방지). 서비스 하나만 빌드했으면 `docker compose restart frontend admin-frontend`
+
 ## 2026-12-10 · 예약 칸 30분
 **할 일 (`.env`가 있는 사람만)**
 - [ ] `RESERVATION_SLOT_MINUTES=15` 이면 **지우거나 30으로** (새 기본값 30)

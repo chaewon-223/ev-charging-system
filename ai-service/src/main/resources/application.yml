@@ -1,0 +1,17 @@
+server:
+  port: 8004
+
+spring:
+  application:
+    name: ai-service
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+app:
+  # Gemma를 돌리는 Ollama 서버. compose는 같이 뜨는 ollama 컨테이너, stud03은 학교 클러스터의 ollama
+  ollama-url: ${OLLAMA_URL:http://localhost:11434}
+  ollama-model: ${OLLAMA_MODEL:gemma3:1b}
+  # CPU로 작은 모델을 처음 올릴 때 오래 걸릴 수 있다
+  ollama-timeout-seconds: ${OLLAMA_TIMEOUT_SECONDS:240}
+  charger-service-url: ${CHARGER_SERVICE_URL:http://localhost:8001}
+  reservation-service-url: ${RESERVATION_SERVICE_URL:http://localhost:8002}

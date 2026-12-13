@@ -122,3 +122,35 @@ section { scroll-margin-top: 70px; }
 /* 되돌리기 어려운 조작: 빨간 테두리 (확인창에서 한 번 더 묻는다) */
 .button.danger-outline { color: #a12626; border-color: #ecbcbc; background: var(--card); }
 .button.danger-outline:hover:not(:disabled) { background: #fdeeee; }
+
+/* ---- AI 분석 ---- */
+.ai-panel { margin: 0 0 24px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ai-head h2 { margin: 0; }
+.ai-badge { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #eef1fb; color: var(--accent); font-size: 12px; font-weight: 600; vertical-align: middle; }
+.ai-status { font-size: 13px; color: var(--text-sub); }
+.ai-status.ok::before { content: "●"; color: #2e8b57; margin-right: 4px; }
+.ai-status.bad::before { content: "●"; color: #a12626; margin-right: 4px; }
+.ai-status.wait::before { content: "●"; color: #c08a00; margin-right: 4px; }
+.ai-form { display: flex; gap: 8px; margin: 10px 0 8px; }
+.ai-input { flex: 1; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.ai-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ai-form .button { padding: 10px 18px; font-size: 15px; }
+.ai-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.ai-chip { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: #f7f8fb; cursor: pointer; }
+.ai-chip:hover { border-color: var(--accent); color: var(--accent); }
+.ai-result { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ai-question-echo { margin: 0 0 10px; font-weight: 600; }
+.ai-facts { margin-bottom: 12px; }
+.ai-facts .summary-item dd { font-size: 18px; }
+.ai-answer { padding: 14px 16px; background: #f5f7ff; border: 1px solid #dfe5f7; border-radius: 12px; line-height: 1.7; white-space: pre-wrap; }
+.ai-answer.loading { color: var(--text-sub); }
+.ai-answer.loading::after { content: ""; display: inline-block; width: 1em; animation: ai-dots 1.2s steps(4) infinite; }
+@keyframes ai-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.ai-answer.unavailable { background: #fff7e6; border-color: #f0d08a; }
+.ai-meta { margin: 6px 0 0; font-size: 12px; color: var(--text-sub); }
+.ai-data { margin-top: 10px; font-size: 13px; }
+.ai-data summary, .ai-sample summary { cursor: pointer; color: var(--text-sub); }
+.ai-data-lines { margin: 8px 0 0; padding-left: 18px; color: #333; line-height: 1.6; }
+.ai-sample { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; }
+.ai-sample-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

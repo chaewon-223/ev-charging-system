@@ -15,6 +15,13 @@
 > **pull 받은 뒤 꼭 [UPDATE_NOTES.md](UPDATE_NOTES.md)를 보세요.** 날짜별로 "할 일"(특히 `.env`에서 지우거나 바꿀 값)이 정리돼 있어요.
 > Claude Code에서는 "UPDATE_NOTES 보고 내 .env 확인해줘"라고 하면 돼요.
 
+- **AI(Gemma) 기능용 새 서비스 `ai-service`(8004)와 `ollama`가 생겼어요.** pull 후 `docker compose up -d --build`만 하면 돼요
+  - 처음 한 번은 Ollama 이미지와 작은 Gemma 모델(gemma3:1b, 약 0.8GB)을 내려받아서 오래 걸려요. 다 받기 전에도 다른 기능은 그대로 돼요
+  - 노트북의 gemma3:1b는 **개발 확인용**이라 답이 엉성해요. 시연은 학교 클러스터(stud03)의 **gemma3:12b**로 할 예정이고, 같은 질문으로 답 품질을 확인했어요
+  - **관리자 AI 분석**(관리자 화면 맨 위 [AI 분석]): "최근 일주일 문제 얼마나 있어?", "언제 이용자가 많았어?"처럼 물으면 Gemma가 통계를 보고 브리핑해요. 숫자는 서버가 세고 AI는 해석만 해요
+  - [시연용 지난 기록] → [지난 2주 기록 만들기]: 시연 회원(시연회원01~20, 로그인 불가)의 지난 2주 예약·충전·미방문·미이동·고장 신고를 만들어요. 실제 회원 기록은 건드리지 않아요
+  - **고객 AI 도우미는 팀원 담당**이에요: `ai-service`의 `controller/customer`, `service/customer`(설명은 `controller/customer/package-info.java`)와 `frontend/user/`. 주소는 `/api/ai/...`(손님 nginx에 연결돼 있고 로그인하면 `X-User-Id` 헤더가 와요)
+- 서비스 하나만 다시 빌드했으면(`docker compose up -d --build ai-service` 등) **`docker compose restart frontend admin-frontend`도 해 주세요.** nginx가 예전 주소를 기억해서 504가 나요 (전체 `docker compose up -d --build`는 자동으로 다시 시작돼요)
 - **Kubernetes 배포 파일 `k8s.yaml`이 생겼어요.** 실행 방법은 아래 "Kubernetes로 실행". compose 실행 방법은 그대로예요
 
 - **예약 시간이 30분 단위**예요 (매시 00·30분 시작). `.env`에 `RESERVATION_SLOT_MINUTES=15`가 남아 있으면 지우세요
@@ -57,6 +64,7 @@
 | 손님 화면 (로그인, 이 PC에서만) | http://localhost:8088/ |
 | 관리자 화면 (실행한 PC에서만) | http://localhost:8089/ |
 | API | http://localhost:8001/api/stations |
+| AI 서비스 상태 | http://localhost:8004/api/ai/status |
 | Swagger | http://localhost:8001/swagger-ui.html |
 | MySQL (Workbench 등) | localhost:3307 |
 
@@ -74,7 +82,7 @@
   NEXT_MOVE_GRACE_SECONDS=20
   ```
   원래대로 돌리려면 그 줄을 지우고 다시 `docker compose up -d`
-- Java 코드를 바꿨을 때: `docker compose up -d --build charger-service`
+- Java 코드를 바꿨을 때: `docker compose up -d --build charger-service` 다음 `docker compose restart frontend admin-frontend`
 - 테스트: `charger-service` 폴더에서 `./mvnw test` (JDK 17 이상)
 
 ## Kubernetes로 실행 (Docker Desktop)
@@ -90,6 +98,7 @@ docker build -t chaewon223/ev-db-init ./database
 docker build -t chaewon223/ev-charger-service ./charger-service
 docker build -t chaewon223/ev-reservation-service ./reservation-service
 docker build -t chaewon223/ev-notification-service ./notification-service
+docker build -t chaewon223/ev-ai-service ./ai-service
 docker build --target user -t chaewon223/ev-frontend ./frontend
 docker build --target admin -t chaewon223/ev-admin-frontend ./frontend
 # 3) Docker Hub에 올리기 (docker login 필요)
@@ -97,6 +106,7 @@ docker push chaewon223/ev-db-init
 docker push chaewon223/ev-charger-service
 docker push chaewon223/ev-reservation-service
 docker push chaewon223/ev-notification-service
+docker push chaewon223/ev-ai-service
 docker push chaewon223/ev-frontend
 docker push chaewon223/ev-admin-frontend
 # 4) 배포하고 모두 Running(1/1)이 될 때까지 보기 (스프링이 뜨는 데 1~2분)
@@ -123,6 +133,7 @@ kubectl get pods -n ev-charging -w
 - `database/` 테이블, 샘플 데이터, DB 계정
 - `reservation-service/` 회원·로그인, 관리자 로그인, 예약·대기·방문 확인·미방문 (8002)
 - `notification-service/` 알림 (8003)
+- `ai-service/` Gemma(Ollama) AI: 관리자 AI 분석(`admin` 패키지), 고객 AI 도우미(`customer` 패키지, 팀원) (8004). DB 없음, 다른 서비스의 `/internal/stats/...`로 통계를 받음
 - `k8s.yaml` Kubernetes 배포 (네임스페이스 `ev-charging`), `database/Dockerfile`은 K8s용 DB 준비 이미지
 
 ## 공통 규칙
