@@ -15,6 +15,7 @@
 > **pull 받은 뒤 꼭 [UPDATE_NOTES.md](UPDATE_NOTES.md)를 보세요.** 날짜별로 "할 일"(특히 `.env`에서 지우거나 바꿀 값)이 정리돼 있어요.
 > Claude Code에서는 "UPDATE_NOTES 보고 내 .env 확인해줘"라고 하면 돼요.
 
+- **시연 영상 순서·대본은 [DEMO_SCRIPT.md](DEMO_SCRIPT.md)** (촬영 전 준비, 장면별 할 일과 말할 내용, 5분 시간 배분)
 - **AI(Gemma) 기능용 새 서비스 `ai-service`(8004)와 `ollama`가 생겼어요.** pull 후 `docker compose up -d --build`만 하면 돼요
   - 처음 한 번은 Ollama 이미지와 작은 Gemma 모델(gemma3:1b, 약 0.8GB)을 내려받아서 오래 걸려요. 다 받기 전에도 다른 기능은 그대로 돼요
   - 노트북의 gemma3:1b는 **개발 확인용**이라 답이 엉성해요. 시연은 학교 클러스터(stud03)의 **gemma3:12b**로 할 예정이고, 같은 질문으로 답 품질을 확인했어요
