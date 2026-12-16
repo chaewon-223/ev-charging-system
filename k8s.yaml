@@ -122,7 +122,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: db-init
-          image: chaewon223/ev-db-init:latest
+          image: rsk1203/ev-db-init:latest
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c"]
           args:
@@ -159,7 +159,7 @@ spec:
                 secretKeyRef: { name: ev-secrets, key: CHARGER_DB_PASSWORD }
       containers:
         - name: charger-service
-          image: chaewon223/ev-charger-service:latest
+          image: rsk1203/ev-charger-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8001
@@ -222,7 +222,7 @@ spec:
                 secretKeyRef: { name: ev-secrets, key: RESERVATION_DB_PASSWORD }
       containers:
         - name: reservation-service
-          image: chaewon223/ev-reservation-service:latest
+          image: rsk1203/ev-reservation-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8002
@@ -294,7 +294,7 @@ spec:
                 secretKeyRef: { name: ev-secrets, key: NOTIFICATION_DB_PASSWORD }
       containers:
         - name: notification-service
-          image: chaewon223/ev-notification-service:latest
+          image: rsk1203/ev-notification-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8003
@@ -432,7 +432,7 @@ spec:
     spec:
       containers:
         - name: ai-service
-          image: chaewon223/ev-ai-service:latest
+          image: rsk1203/ev-ai-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8004
@@ -478,7 +478,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: chaewon223/ev-frontend:latest
+          image: rsk1203/ev-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
@@ -514,7 +514,7 @@ spec:
     spec:
       containers:
         - name: admin-frontend
-          image: chaewon223/ev-admin-frontend:latest
+          image: rsk1203/ev-admin-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

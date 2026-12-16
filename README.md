@@ -1,6 +1,8 @@
 # ev-charging-system
 전기차 충전기 예약 및 통합 관리 시스템
 
+**팀원: 류승균, 박채원**
+
 현재 동작: 로그인 → 오늘 예약·대기 → 방문 확인(미방문 자동 취소·대기자 배정) → 충전 시뮬레이션 → 차량 이동(미이동 경고) → 알림, 관리자 화면
 
 `브라우저 → frontend(nginx, 로그인 확인) → charger / reservation / notification 서비스(Spring Boot) → MySQL`
@@ -12,10 +14,7 @@
 `.env`는 없어도 됩니다. **이미 `.env`를 만들어 쓰고 있다면 지우거나 바꾸지 말고 그대로 두세요.**
 
 ## 팀원 전달 사항
-> **pull 받은 뒤 꼭 [UPDATE_NOTES.md](UPDATE_NOTES.md)를 보세요.** 날짜별로 "할 일"(특히 `.env`에서 지우거나 바꿀 값)이 정리돼 있어요.
-> Claude Code에서는 "UPDATE_NOTES 보고 내 .env 확인해줘"라고 하면 돼요.
-
-- **시연 영상 순서·대본은 [DEMO_SCRIPT.md](DEMO_SCRIPT.md)** (촬영 전 준비, 장면별 할 일과 말할 내용, 5분 시간 배분)
+- **Kubernetes 이미지 이름이 `rsk1203/ev-*`로 바뀌었어요** (제출·시연을 rsk1203 노트북에서 하기 때문). 쿠버네티스로 띄우려면 아래 "Kubernetes로 실행"의 명령대로 `rsk1203/...` 이름으로 빌드하세요. 예전 `chaewon223/...` 이름으로 빌드한 이미지는 `k8s.yaml`이 찾지 않아요. compose 실행은 그대로예요
 - **AI(Gemma) 기능용 새 서비스 `ai-service`(8004)와 `ollama`가 생겼어요.** pull 후 `docker compose up -d --build`만 하면 돼요
   - 처음 한 번은 Ollama 이미지와 작은 Gemma 모델(gemma3:1b, 약 0.8GB)을 내려받아서 오래 걸려요. 다 받기 전에도 다른 기능은 그대로 돼요
   - 노트북의 gemma3:1b는 **개발 확인용**이라 답이 엉성해요. 시연은 학교 클러스터(stud03)의 **gemma3:12b**로 할 예정이고, 같은 질문으로 답 품질을 확인했어요
@@ -96,21 +95,21 @@ docker compose stop
 # 1) 쿠버네티스 대상을 Docker Desktop으로 (stud03 아님)
 kubectl config use-context docker-desktop
 # 2) 이미지 빌드
-docker build -t chaewon223/ev-db-init ./database
-docker build -t chaewon223/ev-charger-service ./charger-service
-docker build -t chaewon223/ev-reservation-service ./reservation-service
-docker build -t chaewon223/ev-notification-service ./notification-service
-docker build -t chaewon223/ev-ai-service ./ai-service
-docker build --target user -t chaewon223/ev-frontend ./frontend
-docker build --target admin -t chaewon223/ev-admin-frontend ./frontend
+docker build -t rsk1203/ev-db-init ./database
+docker build -t rsk1203/ev-charger-service ./charger-service
+docker build -t rsk1203/ev-reservation-service ./reservation-service
+docker build -t rsk1203/ev-notification-service ./notification-service
+docker build -t rsk1203/ev-ai-service ./ai-service
+docker build --target user -t rsk1203/ev-frontend ./frontend
+docker build --target admin -t rsk1203/ev-admin-frontend ./frontend
 # 3) Docker Hub에 올리기 (docker login 필요)
-docker push chaewon223/ev-db-init
-docker push chaewon223/ev-charger-service
-docker push chaewon223/ev-reservation-service
-docker push chaewon223/ev-notification-service
-docker push chaewon223/ev-ai-service
-docker push chaewon223/ev-frontend
-docker push chaewon223/ev-admin-frontend
+docker push rsk1203/ev-db-init
+docker push rsk1203/ev-charger-service
+docker push rsk1203/ev-reservation-service
+docker push rsk1203/ev-notification-service
+docker push rsk1203/ev-ai-service
+docker push rsk1203/ev-frontend
+docker push rsk1203/ev-admin-frontend
 # 4) 배포하고 모두 Running(1/1)이 될 때까지 보기 (스프링이 뜨는 데 1~2분)
 kubectl apply -f k8s.yaml
 kubectl get pods -n ev-charging -w
@@ -122,7 +121,7 @@ kubectl get pods -n ev-charging -w
 | 관리자 화면 | `kubectl port-forward -n ev-charging svc/admin-frontend 8089:80` 실행해 둔 채로 http://localhost:8089/ |
 
 - **`http://localhost`가 가끔 안 열리고 `127.0.0.1`은 되는 이유**: Windows의 WSL(`wslrelay`)이 `[::1]:80`을 중복으로 잡아서 일부 요청이 끊겨요(8088 때와 같은 문제). 브라우저 주소는 `127.0.0.1`을 쓰세요.
-- 이미지는 `imagePullPolicy: IfNotPresent`라 내 PC에서 빌드만 해도 실행돼요. push는 다른 PC·클러스터에서 받기 위한 것. 팀원은 `chaewon223` 계정에 push할 수 없으니 이미지 이름을 자기 계정으로 바꿔야 해요.
+- 이미지는 `imagePullPolicy: IfNotPresent`라 내 PC에서 빌드만 해도 실행돼요. push는 다른 PC·클러스터에서 받기 위한 것. 이미지 이름은 제출·시연하는 `rsk1203` 계정 기준이에요. 다른 계정으로 push하려면 `k8s.yaml`의 `image:`와 위 명령의 `rsk1203`을 같이 바꾸세요.
 - 코드를 바꾼 뒤: 해당 이미지를 다시 빌드하고 `kubectl rollout restart deploy/charger-service -n ev-charging`
 - 상태·로그: `kubectl get pods -n ev-charging`, `kubectl logs -n ev-charging deploy/reservation-service`
 - 지우기(DB 데이터 포함): `kubectl delete namespace ev-charging`

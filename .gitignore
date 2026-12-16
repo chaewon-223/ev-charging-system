@@ -232,3 +232,8 @@ target/
 .project
 .settings/
 HELP.md
+
+# 팀 내부 작업 메모 (각자 PC에만 둔다)
+CLAUDE.md
+UPDATE_NOTES.md
+DEMO_SCRIPT.md
